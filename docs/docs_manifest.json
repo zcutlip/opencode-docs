@@ -1,0 +1,225 @@
+{
+  "files": {
+    "acp.md": {
+      "original_url": "https://opencode.ai/docs/acp",
+      "original_md_url": "https://opencode.ai/docs/acp.md",
+      "hash": "7db1933d9b9b602f268ac611d80ef5f6f6e996661c5f74ffb941f6821375a7b4",
+      "last_updated": "2026-04-03T11:56:54.208707"
+    },
+    "agents.md": {
+      "original_url": "https://opencode.ai/docs/agents",
+      "original_md_url": "https://opencode.ai/docs/agents.md",
+      "hash": "c4732ad2fd67798c7570344b4590d7f0e55ab79bc638caad70ada9b586b21290",
+      "last_updated": "2026-04-03T11:56:55.046941"
+    },
+    "cli.md": {
+      "original_url": "https://opencode.ai/docs/cli",
+      "original_md_url": "https://opencode.ai/docs/cli.md",
+      "hash": "90856bb201330dfd66851f2a9c3fccfc67bc97e9f7c14e1daeb80dd8f28a0602",
+      "last_updated": "2026-04-03T11:56:55.788547"
+    },
+    "commands.md": {
+      "original_url": "https://opencode.ai/docs/commands",
+      "original_md_url": "https://opencode.ai/docs/commands.md",
+      "hash": "7a1db15a20488c4c1813e135962480978788bf0509d866346d2e3cdde8a850e1",
+      "last_updated": "2026-04-03T11:56:56.526857"
+    },
+    "config.md": {
+      "original_url": "https://opencode.ai/docs/config",
+      "original_md_url": "https://opencode.ai/docs/config.md",
+      "hash": "0b7bd6c16b365ec8a3e8b9f8c36212e33591daa95a1f876a5a56acdd757c87eb",
+      "last_updated": "2026-04-03T11:56:57.240790"
+    },
+    "custom-tools.md": {
+      "original_url": "https://opencode.ai/docs/custom-tools",
+      "original_md_url": "https://opencode.ai/docs/custom-tools.md",
+      "hash": "70a4d2c827b1129d69d25ff80ea0f05a186b13754c4f9eb7d8962ce774c03618",
+      "last_updated": "2026-04-03T11:56:58.330348"
+    },
+    "ecosystem.md": {
+      "original_url": "https://opencode.ai/docs/ecosystem",
+      "original_md_url": "https://opencode.ai/docs/ecosystem.md",
+      "hash": "e451d597d427a03a7068cca3fccfcc9737b33db4c212700a7321e6600526d212",
+      "last_updated": "2026-04-03T11:57:00.003842"
+    },
+    "enterprise.md": {
+      "original_url": "https://opencode.ai/docs/enterprise",
+      "original_md_url": "https://opencode.ai/docs/enterprise.md",
+      "hash": "bcdae0040ef65092d92b5991127fb17e076bf99113cf11bb3ad1dd5ba1e7cdfe",
+      "last_updated": "2026-04-03T11:57:01.803873"
+    },
+    "formatters.md": {
+      "original_url": "https://opencode.ai/docs/formatters",
+      "original_md_url": "https://opencode.ai/docs/formatters.md",
+      "hash": "f2b952bee2fdd0e668c75c4a3d1386a5da63822172d3bee4b9c5db750191b269",
+      "last_updated": "2026-04-03T11:57:03.651519"
+    },
+    "github.md": {
+      "original_url": "https://opencode.ai/docs/github",
+      "original_md_url": "https://opencode.ai/docs/github.md",
+      "hash": "8006fcdbef7ee216ca50e68d882772ce29a6484ae67c254797bfcfb92ac1d4fa",
+      "last_updated": "2026-04-03T11:57:05.368862"
+    },
+    "gitlab.md": {
+      "original_url": "https://opencode.ai/docs/gitlab",
+      "original_md_url": "https://opencode.ai/docs/gitlab.md",
+      "hash": "a486a410d01d1b79e2d9e60da340a076619ac381e87d6b38bcb1aec4c33085cb",
+      "last_updated": "2026-04-03T11:57:07.024224"
+    },
+    "go.md": {
+      "original_url": "https://opencode.ai/docs/go",
+      "original_md_url": "https://opencode.ai/docs/go.md",
+      "hash": "4e4fd82de7dcf8b9255e6a522e79aaa8fb5b1fd6a6c1615f3eccbbde35c392d4",
+      "last_updated": "2026-04-03T11:57:08.605077"
+    },
+    "ide.md": {
+      "original_url": "https://opencode.ai/docs/ide",
+      "original_md_url": "https://opencode.ai/docs/ide.md",
+      "hash": "a35e6f611f009dc6eb94dd1e75c4f95cb21b55155ba876d15adca9b923496906",
+      "last_updated": "2026-04-03T11:57:10.303742"
+    },
+    "keybinds.md": {
+      "original_url": "https://opencode.ai/docs/keybinds",
+      "original_md_url": "https://opencode.ai/docs/keybinds.md",
+      "hash": "e7a314555869c16fde8ade48f62769861dbd4f6ead28432366d7ac66b2222559",
+      "last_updated": "2026-04-03T11:57:12.047221"
+    },
+    "lsp.md": {
+      "original_url": "https://opencode.ai/docs/lsp",
+      "original_md_url": "https://opencode.ai/docs/lsp.md",
+      "hash": "71fa094ff7872fe2a9056189fad3146b3a2ca22bdcfed4ffb2b0616ae0c1d0fc",
+      "last_updated": "2026-04-03T11:57:13.721564"
+    },
+    "mcp-servers.md": {
+      "original_url": "https://opencode.ai/docs/mcp-servers",
+      "original_md_url": "https://opencode.ai/docs/mcp-servers.md",
+      "hash": "b09b30d620384cb89b422132064811be47871ee8c32634a1f366e8abec8fcb9b",
+      "last_updated": "2026-04-03T11:57:15.428007"
+    },
+    "models.md": {
+      "original_url": "https://opencode.ai/docs/models",
+      "original_md_url": "https://opencode.ai/docs/models.md",
+      "hash": "e85757cc588b507fc3cd9abac909ce425c496f7dab9ae2ad6a8e8f1c5335edca",
+      "last_updated": "2026-04-03T11:57:17.041074"
+    },
+    "modes.md": {
+      "original_url": "https://opencode.ai/docs/modes",
+      "original_md_url": "https://opencode.ai/docs/modes.md",
+      "hash": "87fef9b05af34739a4cf29f82252a906b1c27b4c4263907dd21943748be0f2e0",
+      "last_updated": "2026-04-03T11:57:18.781226"
+    },
+    "network.md": {
+      "original_url": "https://opencode.ai/docs/network",
+      "original_md_url": "https://opencode.ai/docs/network.md",
+      "hash": "368f316dab132e86381935a8b67ace96d4dd146715b790951b047c79a9bdb33d",
+      "last_updated": "2026-04-03T11:57:20.441287"
+    },
+    "permissions.md": {
+      "original_url": "https://opencode.ai/docs/permissions",
+      "original_md_url": "https://opencode.ai/docs/permissions.md",
+      "hash": "2c5ff25a4ff04cf513626f2e1d8a2e91503fdfa16cdda5b85fa01d9939f5eb94",
+      "last_updated": "2026-04-03T11:57:22.064956"
+    },
+    "plugins.md": {
+      "original_url": "https://opencode.ai/docs/plugins",
+      "original_md_url": "https://opencode.ai/docs/plugins.md",
+      "hash": "ab99892a03931c7d7cb36f93beba067346492cb9adae0f263fb6ac83f83391bb",
+      "last_updated": "2026-04-03T11:57:23.820699"
+    },
+    "providers.md": {
+      "original_url": "https://opencode.ai/docs/providers",
+      "original_md_url": "https://opencode.ai/docs/providers.md",
+      "hash": "9d8c254ea271a6baa7a137c69003b124f1ad5ff839ecf7432319d2da8c326682",
+      "last_updated": "2026-04-03T11:57:25.563711"
+    },
+    "rules.md": {
+      "original_url": "https://opencode.ai/docs/rules",
+      "original_md_url": "https://opencode.ai/docs/rules.md",
+      "hash": "dfb242d9a8c0cfb1c97cee74a895b56ba72cba64b558200f06eede4f5f93cb54",
+      "last_updated": "2026-04-03T11:57:27.266812"
+    },
+    "sdk.md": {
+      "original_url": "https://opencode.ai/docs/sdk",
+      "original_md_url": "https://opencode.ai/docs/sdk.md",
+      "hash": "615db594720d8c67dd2d5f6e5761971fc5071b5d0bba157537812aa5ed10be37",
+      "last_updated": "2026-04-03T11:57:28.966678"
+    },
+    "server.md": {
+      "original_url": "https://opencode.ai/docs/server",
+      "original_md_url": "https://opencode.ai/docs/server.md",
+      "hash": "0d5f2be1d0024d256d163dbc780450f7ad9b2d274705ea045fb96644a82faf8a",
+      "last_updated": "2026-04-03T11:57:30.681984"
+    },
+    "share.md": {
+      "original_url": "https://opencode.ai/docs/share",
+      "original_md_url": "https://opencode.ai/docs/share.md",
+      "hash": "2e92b0afb643382786262cc8a723f0ffda1613d2013338bd83f5010a411f4313",
+      "last_updated": "2026-04-03T11:57:32.420388"
+    },
+    "skills.md": {
+      "original_url": "https://opencode.ai/docs/skills",
+      "original_md_url": "https://opencode.ai/docs/skills.md",
+      "hash": "0cc6d2ebeece718df41fdec0164d406b1fa9bd60fd5b46c94fc0fab63ddd5b93",
+      "last_updated": "2026-04-03T11:57:34.155233"
+    },
+    "themes.md": {
+      "original_url": "https://opencode.ai/docs/themes",
+      "original_md_url": "https://opencode.ai/docs/themes.md",
+      "hash": "14e1703cfd10cc850d0376c8201b7bb41361a00d443befaf2639aff509460def",
+      "last_updated": "2026-04-03T11:57:35.905418"
+    },
+    "tools.md": {
+      "original_url": "https://opencode.ai/docs/tools",
+      "original_md_url": "https://opencode.ai/docs/tools.md",
+      "hash": "11f9c1dd85485fd29df55ac189cac3f52bb600fa489cf997a27cbf1c622e6dfb",
+      "last_updated": "2026-04-03T11:57:37.523884"
+    },
+    "troubleshooting.md": {
+      "original_url": "https://opencode.ai/docs/troubleshooting",
+      "original_md_url": "https://opencode.ai/docs/troubleshooting.md",
+      "hash": "fe106713c77c948260bbebbd5c2e232fbc2eda5c99f743538ee703b350100499",
+      "last_updated": "2026-04-03T11:57:39.284496"
+    },
+    "tui.md": {
+      "original_url": "https://opencode.ai/docs/tui",
+      "original_md_url": "https://opencode.ai/docs/tui.md",
+      "hash": "5f56977373c267eed90dfb394f20fdb63c78a357a12cb0049448e668b1ecb64b",
+      "last_updated": "2026-04-03T11:57:40.918411"
+    },
+    "web.md": {
+      "original_url": "https://opencode.ai/docs/web",
+      "original_md_url": "https://opencode.ai/docs/web.md",
+      "hash": "e497501964a1d6d3c07d98bacf7353b06de9cae1e37783660e6fefd6ce40cc59",
+      "last_updated": "2026-04-03T11:57:42.562237"
+    },
+    "windows-wsl.md": {
+      "original_url": "https://opencode.ai/docs/windows-wsl",
+      "original_md_url": "https://opencode.ai/docs/windows-wsl.md",
+      "hash": "7ac8f54d4667e5b24c915c66a7cb174c35dc438e2ff381b4e5c9a5de0d10b3b2",
+      "last_updated": "2026-04-03T11:57:44.192073"
+    },
+    "zen.md": {
+      "original_url": "https://opencode.ai/docs/zen",
+      "original_md_url": "https://opencode.ai/docs/zen.md",
+      "hash": "c37e183288e06ed1a62ba152b480f43fe2a79e28160bb38c3ac6fc321b32c039",
+      "last_updated": "2026-04-03T11:57:45.893643"
+    }
+  },
+  "fetch_metadata": {
+    "last_fetch_completed": "2026-04-03T11:57:45.894174",
+    "fetch_duration_seconds": 52.211046,
+    "total_pages_discovered": 34,
+    "pages_fetched_successfully": 34,
+    "pages_failed": 0,
+    "failed_pages": [],
+    "sitemap_url": "https://opencode.ai/sitemap.xml",
+    "base_url": "https://opencode.ai",
+    "total_files": 34,
+    "fetch_tool_version": "1.0"
+  },
+  "last_updated": "2026-04-03T11:57:45.894187",
+  "base_url": "https://raw.githubusercontent.com/zach/opencode-docs/main/docs/",
+  "github_repository": "zach/opencode-docs",
+  "github_ref": "main",
+  "description": "OpenCode documentation manifest. Keys are filenames, append to base_url for full URL."
+}
