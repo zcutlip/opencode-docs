@@ -22,10 +22,10 @@ Thumbs.db
 
 # Project specific
 *.log
-.claude/settings.local.json
+.opencode/settings.local.json
 .last_pull
 .last_check
-claude-docs-helper.sh
+opencode-docs-helper.sh
 
 # Test files
 test_*.txt

@@ -1,4 +1,4 @@
-name: Update Claude Code Documentation
+name: Update OpenCode Documentation
 
 on:
   schedule:
@@ -37,7 +37,7 @@ jobs:
         GITHUB_REPOSITORY: ${{ github.repository }}
         GITHUB_REF_NAME: ${{ github.ref_name }}
       run: |
-        python scripts/fetch_claude_docs.py || echo "fetch_failed=true" >> $GITHUB_OUTPUT
+        python scripts/fetch_opencode_docs.py || echo "fetch_failed=true" >> $GITHUB_OUTPUT
       continue-on-error: true
     
     - name: Check for changes
@@ -58,7 +58,7 @@ jobs:
         DELETED_FILES=$(git diff --name-status --cached | grep "^D" | cut -f2 | grep -E "\.md$" | sed 's/docs\///' | paste -sd ", " -)
         
         # Build commit message
-        COMMIT_MSG="Update Claude Code docs - $(date +'%Y-%m-%d')"
+        COMMIT_MSG="Update OpenCode docs - $(date +'%Y-%m-%d')"
         
         if [ -n "$CHANGED_FILES" ]; then
           COMMIT_MSG="$COMMIT_MSG | Updated: $CHANGED_FILES"

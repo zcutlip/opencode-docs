@@ -1,17 +1,25 @@
 #!/bin/bash
 set -euo pipefail
 
-# Claude Code Docs Installer v0.3.3 - Changelog integration and compatibility improvements
-# This script installs/migrates claude-code-docs to ~/.claude-code-docs
+# OpenCode Docs Installer v0.4.0
+# This script installs/migrates opencode-docs to ~/.opencode-docs
 
-echo "Claude Code Docs Installer v0.3.3"
+echo "OpenCode Docs Installer v0.4.0"
 echo "==============================="
 
 # Fixed installation location
-INSTALL_DIR="$HOME/.claude-code-docs"
+INSTALL_DIR="$HOME/.opencode-docs"
 
 # Branch to use for installation
 INSTALL_BRANCH="main"
+
+# Parse flags
+DEV_MODE=false
+for arg in "$@"; do
+    case "$arg" in
+        --development) DEV_MODE=true ;;
+    esac
+done
 
 # Detect OS type
 if [[ "$OSTYPE" == "darwin"* ]]; then
@@ -41,12 +49,12 @@ echo "✓ All dependencies satisfied"
 # Function to find existing installations from configs
 find_existing_installations() {
     local paths=()
-    
+
     # Check command file for paths
-    if [[ -f ~/.claude/commands/docs.md ]]; then
+    if [[ -f ~/.opencode/commands/docs.md ]]; then
         # Look for paths in the command file
-        # v0.1 format: LOCAL DOCS AT: /path/to/claude-code-docs/docs/
-        # v0.2+ format: Execute: /path/to/claude-code-docs/helper.sh
+        # v0.1 format: LOCAL DOCS AT: /path/to/opencode-docs/docs/
+        # v0.2+ format: Execute: /path/to/opencode-docs/helper.sh
         while IFS= read -r line; do
             # v0.1 format
             if [[ "$line" =~ LOCAL\ DOCS\ AT:\ ([^[:space:]]+)/docs/ ]]; then
@@ -55,46 +63,46 @@ find_existing_installations() {
                 [[ -d "$path" ]] && paths+=("$path")
             fi
             # v0.2+ format
-            if [[ "$line" =~ Execute:.*claude-code-docs ]]; then
+            if [[ "$line" =~ Execute:.*opencode-docs ]]; then
                 # Extract path from various formats
-                local path=$(echo "$line" | grep -o '[^ "]*claude-code-docs[^ "]*' | head -1)
+                local path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
                 path="${path/#\~/$HOME}"
-                
+
                 # Get directory part
                 if [[ -d "$path" ]]; then
                     paths+=("$path")
-                elif [[ -d "$(dirname "$path")" ]] && [[ "$(basename "$(dirname "$path")")" == "claude-code-docs" ]]; then
+                elif [[ -d "$(dirname "$path")" ]] && [[ "$(basename "$(dirname "$path")")" == "opencode-docs" ]]; then
                     paths+=("$(dirname "$path")")
                 fi
             fi
-        done < ~/.claude/commands/docs.md
+        done < ~/.opencode/commands/docs.md
     fi
-    
+
     # Check settings.json hooks for paths
-    if [[ -f ~/.claude/settings.json ]]; then
-        local hooks=$(jq -r '.hooks.PreToolUse[]?.hooks[]?.command // empty' ~/.claude/settings.json 2>/dev/null)
+    if [[ -f ~/.opencode/settings.json ]]; then
+        local hooks=$(jq -r '.hooks.PreToolUse[]?.hooks[]?.command // empty' ~/.opencode/settings.json 2>/dev/null)
         while IFS= read -r cmd; do
-            if [[ "$cmd" =~ claude-code-docs ]]; then
+            if [[ "$cmd" =~ opencode-docs ]]; then
                 # Extract paths from v0.1 complex hook format
-                # Look for patterns like: "/path/to/claude-code-docs/.last_check"
-                local v01_paths=$(echo "$cmd" | grep -o '"[^"]*claude-code-docs[^"]*"' | sed 's/"//g' || true)
+                # Look for patterns like: "/path/to/opencode-docs/.last_check"
+                local v01_paths=$(echo "$cmd" | grep -o '"[^"]*opencode-docs[^"]*"' | sed 's/"//g' || true)
                 while IFS= read -r path; do
                     [[ -z "$path" ]] && continue
                     # Extract just the directory part
-                    if [[ "$path" =~ (.*/claude-code-docs)(/.*)?$ ]]; then
+                    if [[ "$path" =~ (.*/opencode-docs)(/.*)?$ ]]; then
                         path="${BASH_REMATCH[1]}"
                         path="${path/#\~/$HOME}"
                         [[ -d "$path" ]] && paths+=("$path")
                     fi
                 done <<< "$v01_paths"
-                
+
                 # Also try v0.2+ simpler format
-                local found=$(echo "$cmd" | grep -o '[^ "]*claude-code-docs[^ "]*' || true)
+                local found=$(echo "$cmd" | grep -o '[^ "]*opencode-docs[^ "]*' || true)
                 while IFS= read -r path; do
                     [[ -z "$path" ]] && continue
                     path="${path/#\~/$HOME}"
-                    # Clean up path to get the claude-code-docs directory
-                    if [[ "$path" =~ (.*/claude-code-docs)(/.*)?$ ]]; then
+                    # Clean up path to get the opencode-docs directory
+                    if [[ "$path" =~ (.*/opencode-docs)(/.*)?$ ]]; then
                         path="${BASH_REMATCH[1]}"
                     fi
                     [[ -d "$path" ]] && paths+=("$path")
@@ -102,12 +110,12 @@ find_existing_installations() {
             fi
         done <<< "$hooks"
     fi
-    
+
     # Also check current directory if running from an installation
     if [[ -f "./docs/docs_manifest.json" && "$(pwd)" != "$INSTALL_DIR" ]]; then
         paths+=("$(pwd)")
     fi
-    
+
     # Deduplicate and exclude new location
     if [[ ${#paths[@]} -gt 0 ]]; then
         printf '%s\n' "${paths[@]}" | grep -v "^$INSTALL_DIR$" | sort -u
@@ -117,11 +125,11 @@ find_existing_installations() {
 # Function to migrate from old location
 migrate_installation() {
     local old_dir="$1"
-    
+
     echo "📦 Found existing installation at: $old_dir"
     echo "   Migrating to: $INSTALL_DIR"
     echo ""
-    
+
     # Check if old dir has uncommitted changes
     local should_preserve=false
     if [[ -d "$old_dir/.git" ]]; then
@@ -132,12 +140,12 @@ migrate_installation() {
         fi
         cd - >/dev/null
     fi
-    
+
     # Fresh install at new location
-    echo "Installing fresh at ~/.claude-code-docs..."
-    git clone -b "$INSTALL_BRANCH" https://github.com/ericbuess/claude-code-docs.git "$INSTALL_DIR"
+    echo "Installing fresh at ~/.opencode-docs..."
+    git clone -b "$INSTALL_BRANCH" https://codeberg.org/zcutlip/opencode-docs.git "$INSTALL_DIR"
     cd "$INSTALL_DIR"
-    
+
     # Remove old directory if safe
     if [[ "$should_preserve" == "false" ]]; then
         echo "Removing old installation..."
@@ -148,7 +156,7 @@ migrate_installation() {
         echo "ℹ️  Old installation preserved at: $old_dir"
         echo "   (has uncommitted changes)"
     fi
-    
+
     echo ""
     echo "✅ Migration complete!"
 }
@@ -157,45 +165,41 @@ migrate_installation() {
 safe_git_update() {
     local repo_dir="$1"
     cd "$repo_dir"
-    
+
     # Get current branch
     local current_branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
-    
+
     # Determine which branch to use - always use installer's target branch
     local target_branch="$INSTALL_BRANCH"
-    
-    # Note: Simplified branch switching - no longer need v0.3.1 upgrade detection
-    
+
     # If we're on a different branch or have conflicts, we need to switch
     if [[ "$current_branch" != "$target_branch" ]]; then
         echo "  Switching from $current_branch to $target_branch branch..."
     else
         echo "  Updating $target_branch branch..."
     fi
-    
+
     # Set git config for pull strategy if not set
     if ! git config pull.rebase >/dev/null 2>&1; then
         git config pull.rebase false
     fi
-    
+
     echo "Updating to latest version..."
-    
-    # Note: Old v0.3.1 upgrade logic removed - new branch switching logic handles all cases
-    
+
     # Try regular pull first (use target branch)
     if git pull --quiet origin "$target_branch" 2>/dev/null; then
         return 0
     fi
-    
+
     # If pull failed, try more aggressive approach
     echo "  Standard update failed, trying harder..."
-    
+
     # Fetch latest
     if ! git fetch origin "$target_branch" 2>/dev/null; then
         echo "  ⚠️  Could not fetch from GitHub (offline?)"
         return 1
     fi
-    
+
     # If we're switching branches, skip the change detection - just force clean
     if [[ "$current_branch" != "$target_branch" ]]; then
         echo "  Branch switch detected, forcing clean state..."
@@ -206,28 +210,28 @@ safe_git_update() {
         local has_local_changes=false
         local has_untracked=false
         local needs_user_confirmation=false
-        
+
         # Check for merge conflicts (but ignore conflicts on docs_manifest.json - that's expected)
         local non_manifest_conflicts=$(git status --porcelain | grep "^UU\|^AA\|^DD" | grep -v "docs/docs_manifest.json" 2>/dev/null)
         if [[ -n "$non_manifest_conflicts" ]]; then
             has_conflicts=true
             needs_user_confirmation=true
         fi
-        
+
         # Check for uncommitted changes (but ignore docs_manifest.json - that's expected)
         local non_manifest_changes=$(git status --porcelain | grep -v "docs/docs_manifest.json" 2>/dev/null)
         if [[ -n "$non_manifest_changes" ]]; then
             has_local_changes=true
             needs_user_confirmation=true
         fi
-        
+
         # Check for untracked files (but ignore common temp files)
         if git status --porcelain | grep "^??" | grep -v -E "\.(tmp|log|swp)$" | grep -q . 2>/dev/null; then
             has_untracked=true
             needs_user_confirmation=true
         fi
     fi
-    
+
     # If we have significant changes, ask user for confirmation
     if [[ "$needs_user_confirmation" == "true" ]]; then
         echo ""
@@ -267,32 +271,32 @@ safe_git_update() {
             fi
         fi
     fi
-    
+
     # Force clean state - handle any conflicts, merges, or messy states
     if [[ "$needs_user_confirmation" == "true" ]]; then
         echo "  Forcing clean update (discarding local changes)..."
     else
         echo "  Updating to clean state..."
     fi
-    
+
     # Abort any in-progress merge/rebase
     git merge --abort >/dev/null 2>&1 || true
     git rebase --abort >/dev/null 2>&1 || true
-    
+
     # Clear any stale index
     git reset >/dev/null 2>&1 || true
-    
+
     # Force checkout target branch (handles detached HEAD, wrong branch, etc.)
     git checkout -B "$target_branch" "origin/$target_branch" >/dev/null 2>&1
-    
+
     # Reset to clean state (discards all local changes - user confirmed if needed)
     git reset --hard "origin/$target_branch" >/dev/null 2>&1
-    
+
     # Clean any untracked files that might interfere
     git clean -fd >/dev/null 2>&1 || true
-    
+
     echo "  ✓ Updated successfully to clean state"
-    
+
     return 0
 }
 
@@ -302,19 +306,19 @@ cleanup_old_installations() {
     if [[ ${#OLD_INSTALLATIONS[@]} -eq 0 ]]; then
         return
     fi
-    
+
     echo ""
     echo "Cleaning up old installations..."
     echo "Found ${#OLD_INSTALLATIONS[@]} old installation(s) to remove:"
-    
+
     for old_dir in "${OLD_INSTALLATIONS[@]}"; do
         # Skip empty paths
         if [[ -z "$old_dir" ]]; then
             continue
         fi
-        
+
         echo "  - $old_dir"
-        
+
         # Check if it has uncommitted changes
         if [[ -d "$old_dir/.git" ]]; then
             cd "$old_dir"
@@ -355,45 +359,74 @@ if [[ ${#existing_installs[@]} -gt 0 ]]; then
     echo ""
 fi
 
-# Check if already installed at new location
-if [[ -d "$INSTALL_DIR" && -f "$INSTALL_DIR/docs/docs_manifest.json" ]]; then
-    echo "✓ Found installation at ~/.claude-code-docs"
-    echo "  Updating to latest version..."
-    
-    # Update it safely
-    safe_git_update "$INSTALL_DIR"
+# Handle development mode
+if [[ "$DEV_MODE" == "true" ]]; then
+    echo ""
+    echo "🔧 Development mode detected"
+    echo "  Linking $(pwd) → ~/.opencode-docs"
+
+    # Remove existing installation (directory or symlink)
+    if [[ -e "$INSTALL_DIR" || -L "$INSTALL_DIR" ]]; then
+        rm -rf "$INSTALL_DIR"
+        echo "  Removed existing installation"
+    fi
+
+    # Create symlink
+    ln -s "$(pwd)" "$INSTALL_DIR"
+    echo "✓ Development symlink created"
+
+    # Auto-populate docs if empty
+    if [[ ! -f "$INSTALL_DIR/docs/docs_manifest.json" ]]; then
+        echo ""
+        echo "No docs found, running fetcher..."
+        python3 "$INSTALL_DIR/scripts/fetch_opencode_docs.py" || {
+            echo "⚠️  Fetcher failed — you'll need to run it manually later"
+            echo "  python3 scripts/fetch_opencode_docs.py"
+        }
+    fi
+
     cd "$INSTALL_DIR"
 else
-    # Need to install at new location
-    if [[ ${#existing_installs[@]} -gt 0 ]]; then
-        # Migrate from old location
-        old_install="${existing_installs[0]}"
-        migrate_installation "$old_install"
-    else
-        # Fresh installation
-        echo "No existing installation found"
-        echo "Installing fresh to ~/.claude-code-docs..."
-        
-        git clone -b "$INSTALL_BRANCH" https://github.com/ericbuess/claude-code-docs.git "$INSTALL_DIR"
+    # Check if already installed at new location
+    if [[ -d "$INSTALL_DIR" && -f "$INSTALL_DIR/docs/docs_manifest.json" ]]; then
+        echo "✓ Found installation at ~/.opencode-docs"
+        echo "  Updating to latest version..."
+
+        # Update it safely
+        safe_git_update "$INSTALL_DIR"
         cd "$INSTALL_DIR"
+    else
+        # Need to install at new location
+        if [[ ${#existing_installs[@]} -gt 0 ]]; then
+            # Migrate from old location
+            old_install="${existing_installs[0]}"
+            migrate_installation "$old_install"
+        else
+            # Fresh installation
+            echo "No existing installation found"
+            echo "Installing fresh to ~/.opencode-docs..."
+
+            git clone -b "$INSTALL_BRANCH" https://codeberg.org/zcutlip/opencode-docs.git "$INSTALL_DIR"
+            cd "$INSTALL_DIR"
+        fi
     fi
 fi
 
 # Now we're in $INSTALL_DIR, set up the new script-based system
 echo ""
-echo "Setting up Claude Code Docs v0.3.3..."
+echo "Setting up OpenCode Docs v0.4.0..."
 
 # Copy helper script from template
 echo "Installing helper script..."
-if [[ -f "$INSTALL_DIR/scripts/claude-docs-helper.sh.template" ]]; then
-    cp "$INSTALL_DIR/scripts/claude-docs-helper.sh.template" "$INSTALL_DIR/claude-docs-helper.sh"
-    chmod +x "$INSTALL_DIR/claude-docs-helper.sh"
+if [[ -f "$INSTALL_DIR/scripts/opencode-docs-helper.sh.template" ]]; then
+    cp "$INSTALL_DIR/scripts/opencode-docs-helper.sh.template" "$INSTALL_DIR/opencode-docs-helper.sh"
+    chmod +x "$INSTALL_DIR/opencode-docs-helper.sh"
     echo "✓ Helper script installed"
 else
     echo "  ⚠️  Template file missing, attempting recovery..."
     # Try to fetch just the template file
-    if curl -fsSL "https://raw.githubusercontent.com/ericbuess/claude-code-docs/$INSTALL_BRANCH/scripts/claude-docs-helper.sh.template" -o "$INSTALL_DIR/claude-docs-helper.sh" 2>/dev/null; then
-        chmod +x "$INSTALL_DIR/claude-docs-helper.sh"
+    if curl -fsSL "https://codeberg.org/zcutlip/opencode-docs/raw/branch/$INSTALL_BRANCH/scripts/opencode-docs-helper.sh.template" -o "$INSTALL_DIR/opencode-docs-helper.sh" 2>/dev/null; then
+        chmod +x "$INSTALL_DIR/opencode-docs-helper.sh"
         echo "  ✓ Helper script downloaded directly"
     else
         echo "  ❌ Failed to install helper script"
@@ -404,16 +437,16 @@ fi
 
 # Always update command (in case it points to old location)
 echo "Setting up /docs command..."
-mkdir -p ~/.claude/commands
+mkdir -p ~/.opencode/commands
 
 # Remove old command if it exists
-if [[ -f ~/.claude/commands/docs.md ]]; then
+if [[ -f ~/.opencode/commands/docs.md ]]; then
     echo "  Updating existing command..."
 fi
 
 # Create simplified docs command
-cat > ~/.claude/commands/docs.md << 'EOF'
-Execute the Claude Code Docs helper script at ~/.claude-code-docs/claude-docs-helper.sh
+cat > ~/.opencode/commands/docs.md << 'EOF'
+Execute the OpenCode Docs helper script at ~/.opencode-docs/opencode-docs-helper.sh
 
 Usage:
 - /docs - List all available documentation topics
@@ -425,30 +458,30 @@ Usage:
 Examples of expected output:
 
 When reading a doc:
-📚 COMMUNITY MIRROR: https://github.com/ericbuess/claude-code-docs
-📖 OFFICIAL DOCS: https://docs.anthropic.com/en/docs/claude-code
+📚 COMMUNITY MIRROR: https://codeberg.org/zcutlip/opencode-docs
+📖 OFFICIAL DOCS: https://opencode.ai/docs
 
 [Doc content here...]
 
-📖 Official page: https://docs.anthropic.com/en/docs/claude-code/hooks
+📖 Official page: https://opencode.ai/docs/hooks
 
 When showing what's new:
 📚 Recent documentation updates:
 
 • 5 hours ago:
-  📎 https://github.com/ericbuess/claude-code-docs/commit/eacd8e1
-  📄 data-usage: https://docs.anthropic.com/en/docs/claude-code/data-usage
+  📎 https://codeberg.org/zcutlip/opencode-docs/commit/eacd8e1
+  📄 data-usage: https://opencode.ai/docs/data-usage
      ➕ Added: Privacy safeguards
-  📄 security: https://docs.anthropic.com/en/docs/claude-code/security
+  📄 security: https://opencode.ai/docs/security
      ✨ Data flow and dependencies section moved here
 
-📎 Full changelog: https://github.com/ericbuess/claude-code-docs/commits/main/docs
-📚 COMMUNITY MIRROR - NOT AFFILIATED WITH ANTHROPIC
+📎 Full changelog: https://codeberg.org/zcutlip/opencode-docs/commits/branch/main/docs
+📚 COMMUNITY MIRROR - NOT AFFILIATED WITH OPENCODE
 
 Every request checks for the latest documentation from GitHub (takes ~0.4s).
 The helper script handles all functionality including auto-updates.
 
-Execute: ~/.claude-code-docs/claude-docs-helper.sh "$ARGUMENTS"
+Execute: ~/.opencode-docs/opencode-docs-helper.sh "$ARGUMENTS"
 EOF
 
 echo "✓ Created /docs command"
@@ -457,23 +490,23 @@ echo "✓ Created /docs command"
 echo "Setting up automatic updates..."
 
 # Simple hook that just calls the helper script
-HOOK_COMMAND="~/.claude-code-docs/claude-docs-helper.sh hook-check"
+HOOK_COMMAND="~/.opencode-docs/opencode-docs-helper.sh hook-check"
 
-if [ -f ~/.claude/settings.json ]; then
+if [ -f ~/.opencode/settings.json ]; then
     # Update existing settings.json
-    echo "  Updating Claude settings..."
-    
-    # First remove ALL hooks that contain "claude-code-docs" anywhere in the command
+    echo "  Updating OpenCode settings..."
+
+    # First remove ALL hooks that contain "opencode-docs" anywhere in the command
     # This catches old installations at any path
-    jq '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[] | select(.hooks[0].command | contains("claude-code-docs") | not)]' ~/.claude/settings.json > ~/.claude/settings.json.tmp
-    
+    jq '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[] | select(.hooks[0].command | contains("opencode-docs") | not)]' ~/.opencode/settings.json > ~/.opencode/settings.json.tmp
+
     # Then add our new hook
-    jq --arg cmd "$HOOK_COMMAND" '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[]] + [{"matcher": "Read", "hooks": [{"type": "command", "command": $cmd}]}]' ~/.claude/settings.json.tmp > ~/.claude/settings.json
-    rm -f ~/.claude/settings.json.tmp
-    echo "✓ Updated Claude settings"
+    jq --arg cmd "$HOOK_COMMAND" '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[]] + [{"matcher": "Read", "hooks": [{"type": "command", "command": $cmd}]}]' ~/.opencode/settings.json.tmp > ~/.opencode/settings.json
+    rm -f ~/.opencode/settings.json.tmp
+    echo "✓ Updated OpenCode settings"
 else
     # Create new settings.json
-    echo "  Creating Claude settings..."
+    echo "  Creating OpenCode settings..."
     jq -n --arg cmd "$HOOK_COMMAND" '{
         "hooks": {
             "PreToolUse": [
@@ -488,30 +521,45 @@ else
                 }
             ]
         }
-    }' > ~/.claude/settings.json
-    echo "✓ Created Claude settings"
+    }' > ~/.opencode/settings.json
+    echo "✓ Created OpenCode settings"
 fi
 
 # Note: Do NOT modify docs_manifest.json - it's tracked by git and would break updates
 
-# Clean up old installations now that v0.3 is set up
+# Clean up old installations now that v0.4 is set up
 cleanup_old_installations
 
 # Success message
 echo ""
-echo "✅ Claude Code Docs v0.3.3 installed successfully!"
+echo "✅ OpenCode Docs v0.4.0 installed successfully!"
 echo ""
 echo "📚 Command: /docs (user)"
-echo "📂 Location: ~/.claude-code-docs"
-echo ""
-echo "Usage examples:"
-echo "  /docs hooks         # Read hooks documentation"
-echo "  /docs -t           # Check when docs were last updated"
-echo "  /docs what's new  # See recent documentation changes"
-echo ""
-echo "🔄 Auto-updates: Enabled - syncs automatically when GitHub has newer content"
+
+if [[ "$DEV_MODE" == "true" ]]; then
+    echo "🔧 Development mode: linked to $(pwd)"
+    echo "📂 Location: ~/.opencode-docs (symlink)"
+    echo ""
+    echo "Usage examples:"
+    echo "  /docs config          # Read config documentation"
+    echo "  /docs -t             # Check when docs were last updated"
+    echo "  /docs what's new    # See recent documentation changes"
+    echo ""
+    echo "⚠️  Auto-updates: Disabled in development mode"
+    echo "  (Hook is installed but no-ops to avoid clobbering your work)"
+else
+    echo "📂 Location: ~/.opencode-docs"
+    echo ""
+    echo "Usage examples:"
+    echo "  /docs config          # Read config documentation"
+    echo "  /docs -t             # Check when docs were last updated"
+    echo "  /docs what's new    # See recent documentation changes"
+    echo ""
+    echo "🔄 Auto-updates: Enabled - syncs automatically when GitHub has newer content"
+fi
+
 echo ""
 echo "Available topics:"
 ls "$INSTALL_DIR/docs" | grep '\.md$' | sed 's/\.md$//' | sort | column -c 60
 echo ""
-echo "⚠️  Note: Restart Claude Code for auto-updates to take effect"
+echo "⚠️  Note: Restart OpenCode for auto-updates to take effect"

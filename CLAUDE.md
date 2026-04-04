@@ -1,6 +1,6 @@
-# Claude Code Documentation Mirror
+# OpenCode Documentation Mirror
 
-This repository contains local copies of Claude Code documentation from https://docs.anthropic.com/en/docs/claude-code/
+This repository contains local copies of OpenCode documentation from https://opencode.ai/docs
 
 The docs are periodically updated via GitHub Actions.
 
@@ -17,6 +17,6 @@ When responding to /docs commands:
 @README.md
 @uninstall.sh
 @UNINSTALL.md
-@claude-docs-helper.md
+@opencode-docs-helper.md
 @scripts/
 @.github/workflows/
