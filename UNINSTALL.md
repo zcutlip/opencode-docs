@@ -2,8 +2,6 @@
 
 ## Quick Uninstall
 
-### For v0.3+ (installed at ~/.opencode-docs)
-
 From anywhere, run:
 ```bash
 ~/.opencode-docs/uninstall.sh
@@ -14,22 +12,12 @@ Or use the docs command:
 /docs uninstall
 ```
 
-### For v0.2 or older (custom installation locations)
-
-Navigate to your installation directory and run:
-```bash
-./uninstall.sh
-```
-
 ## What Gets Removed
 
 The uninstaller will remove:
 
-1. **The /docs command** from `~/.opencode/commands/docs.md`
-2. **The auto-update hook** from `~/.opencode/settings.json`
-3. **The installation directory**:
-   - v0.3+: `~/.opencode-docs`
-   - v0.2 or older: wherever you installed it
+1. **The /docs command** from `~/.config/opencode/commands/docs.md`
+2. **The installation directory**: `~/.opencode-docs`
 
 ## Manual Uninstall
 
@@ -37,22 +25,12 @@ If you prefer to uninstall manually:
 
 ### 1. Remove the command file:
 ```bash
-rm -f ~/.opencode/commands/docs.md
+rm -f ~/.config/opencode/commands/docs.md
 ```
 
-### 2. Remove the hook from OpenCode settings:
-Use /hooks in OpenCode CLI or Edit `~/.opencode/settings.json` direction to remove the PreToolUse hook that references opencode-docs.
-
-### 3. Remove the installation directory:
-
-For v0.3+:
+### 2. Remove the installation directory:
 ```bash
 rm -rf ~/.opencode-docs
-```
-
-For older versions:
-```bash
-rm -rf /path/to/your/opencode-docs
 ```
 
 ## Multiple Installations
@@ -64,15 +42,9 @@ To find all installations:
 find ~ -name "opencode-docs" -type d 2>/dev/null | grep -v ".opencode-docs"
 ```
 
-## Backup Created
-
-The uninstaller may create a backup of your OpenCode settings at `~/.opencode/settings.json.backup` before removing hooks, just in case.
-
 ## Complete Removal
 
-After uninstalling, there should be no traces left except:
-- The backup file `~/.opencode/settings.json.backup` (if hooks were removed)
-- Any custom files you added to the installation directory
+After uninstalling, there should be no traces left except any custom files you added to the installation directory.
 
 ## Reinstalling
 

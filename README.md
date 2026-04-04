@@ -15,7 +15,7 @@ Local mirror of OpenCode documentation from https://opencode.ai/docs, updated ev
 ## Prerequisites
 
 - **git** - For cloning and updating the repository
-- **jq** - For JSON processing in the auto-update hook
+- **jq** - For JSON processing in the `/docs` command
 - **curl** - For downloading the installation script
 - **OpenCode** - Obviously :)
 
@@ -28,7 +28,7 @@ curl -fsSL https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/install.sh
 This will:
 1. Install to `~/.opencode-docs`
 2. Create the `/docs` slash command
-3. Set up a PreToolUse hook for automatic updates
+3. Set up on-demand updates (checked every time `/docs` is run)
 
 ## Usage
 
@@ -58,7 +58,7 @@ This will:
 ### Customize command name
 Rename the command file to change the slash command:
 ```bash
-mv ~/.opencode/commands/docs.md ~/.opencode/commands/oc.md
+mv ~/.config/opencode/commands/docs.md ~/.config/opencode/commands/oc.md
 # Now use /oc instead of /docs
 ```
 
@@ -77,7 +77,7 @@ Run `/docs` to see the full list of available topics.
 
 - GitHub Actions fetches the latest docs every 3 hours
 - When you use `/docs`, it checks for updates from GitHub
-- Updates are pulled automatically when available
+- Updates are pulled on-demand when available
 - Run `/docs -t` to manually check sync status
 
 To force an update, re-run the installer:
@@ -117,8 +117,7 @@ See [UNINSTALL.md](UNINSTALL.md) for manual uninstall instructions.
 
 ## Security Notes
 
-- The installer modifies `~/.opencode/settings.json` to add an auto-update hook
-- The hook only runs `git pull` when reading documentation files
+- The installer creates a command file at `~/.config/opencode/commands/docs.md`
 - All operations are limited to the documentation directory
 - No data is sent externally - everything is local
 
