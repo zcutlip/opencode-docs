@@ -1,8 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-
 # OpenCode Docs Installer v0.4.0
-# This script installs/migrates opencode-docs to ~/.opencode-docs
+# This script installs opencode-docs to ~/.opencode-docs
 
 echo "OpenCode Docs Installer v0.4.0"
 echo "==============================="
@@ -45,121 +44,6 @@ for cmd in git jq curl; do
 done
 echo "✓ All dependencies satisfied"
 
-
-# Function to find existing installations from configs
-find_existing_installations() {
-    local paths=()
-
-    # Check command file for paths
-    if [[ -f ~/.opencode/commands/docs.md ]]; then
-        # Look for paths in the command file
-        # v0.1 format: LOCAL DOCS AT: /path/to/opencode-docs/docs/
-        # v0.2+ format: Execute: /path/to/opencode-docs/helper.sh
-        while IFS= read -r line; do
-            # v0.1 format
-            if [[ "$line" =~ LOCAL\ DOCS\ AT:\ ([^[:space:]]+)/docs/ ]]; then
-                local path="${BASH_REMATCH[1]}"
-                path="${path/#\~/$HOME}"
-                [[ -d "$path" ]] && paths+=("$path")
-            fi
-            # v0.2+ format
-            if [[ "$line" =~ Execute:.*opencode-docs ]]; then
-                # Extract path from various formats
-                local path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
-                path="${path/#\~/$HOME}"
-
-                # Get directory part
-                if [[ -d "$path" ]]; then
-                    paths+=("$path")
-                elif [[ -d "$(dirname "$path")" ]] && [[ "$(basename "$(dirname "$path")")" == "opencode-docs" ]]; then
-                    paths+=("$(dirname "$path")")
-                fi
-            fi
-        done < ~/.opencode/commands/docs.md
-    fi
-
-    # Check settings.json hooks for paths
-    if [[ -f ~/.opencode/settings.json ]]; then
-        local hooks=$(jq -r '.hooks.PreToolUse[]?.hooks[]?.command // empty' ~/.opencode/settings.json 2>/dev/null)
-        while IFS= read -r cmd; do
-            if [[ "$cmd" =~ opencode-docs ]]; then
-                # Extract paths from v0.1 complex hook format
-                # Look for patterns like: "/path/to/opencode-docs/.last_check"
-                local v01_paths=$(echo "$cmd" | grep -o '"[^"]*opencode-docs[^"]*"' | sed 's/"//g' || true)
-                while IFS= read -r path; do
-                    [[ -z "$path" ]] && continue
-                    # Extract just the directory part
-                    if [[ "$path" =~ (.*/opencode-docs)(/.*)?$ ]]; then
-                        path="${BASH_REMATCH[1]}"
-                        path="${path/#\~/$HOME}"
-                        [[ -d "$path" ]] && paths+=("$path")
-                    fi
-                done <<< "$v01_paths"
-
-                # Also try v0.2+ simpler format
-                local found=$(echo "$cmd" | grep -o '[^ "]*opencode-docs[^ "]*' || true)
-                while IFS= read -r path; do
-                    [[ -z "$path" ]] && continue
-                    path="${path/#\~/$HOME}"
-                    # Clean up path to get the opencode-docs directory
-                    if [[ "$path" =~ (.*/opencode-docs)(/.*)?$ ]]; then
-                        path="${BASH_REMATCH[1]}"
-                    fi
-                    [[ -d "$path" ]] && paths+=("$path")
-                done <<< "$found"
-            fi
-        done <<< "$hooks"
-    fi
-
-    # Also check current directory if running from an installation
-    if [[ -f "./docs/docs_manifest.json" && "$(pwd)" != "$INSTALL_DIR" ]]; then
-        paths+=("$(pwd)")
-    fi
-
-    # Deduplicate and exclude new location
-    if [[ ${#paths[@]} -gt 0 ]]; then
-        printf '%s\n' "${paths[@]}" | grep -v "^$INSTALL_DIR$" | sort -u
-    fi
-}
-
-# Function to migrate from old location
-migrate_installation() {
-    local old_dir="$1"
-
-    echo "📦 Found existing installation at: $old_dir"
-    echo "   Migrating to: $INSTALL_DIR"
-    echo ""
-
-    # Check if old dir has uncommitted changes
-    local should_preserve=false
-    if [[ -d "$old_dir/.git" ]]; then
-        cd "$old_dir"
-        if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
-            should_preserve=true
-            echo "⚠️  Uncommitted changes detected in old installation"
-        fi
-        cd - >/dev/null
-    fi
-
-    # Fresh install at new location
-    echo "Installing fresh at ~/.opencode-docs..."
-    git clone -b "$INSTALL_BRANCH" https://codeberg.org/zcutlip/opencode-docs.git "$INSTALL_DIR"
-    cd "$INSTALL_DIR"
-
-    # Remove old directory if safe
-    if [[ "$should_preserve" == "false" ]]; then
-        echo "Removing old installation..."
-        rm -rf "$old_dir"
-        echo "✓ Old installation removed"
-    else
-        echo ""
-        echo "ℹ️  Old installation preserved at: $old_dir"
-        echo "   (has uncommitted changes)"
-    fi
-
-    echo ""
-    echo "✅ Migration complete!"
-}
 
 # Function to safely update git repository
 safe_git_update() {
@@ -300,64 +184,8 @@ safe_git_update() {
     return 0
 }
 
-# Function to cleanup old installations
-cleanup_old_installations() {
-    # Use the global OLD_INSTALLATIONS array that was populated before config updates
-    if [[ ${#OLD_INSTALLATIONS[@]} -eq 0 ]]; then
-        return
-    fi
-
-    echo ""
-    echo "Cleaning up old installations..."
-    echo "Found ${#OLD_INSTALLATIONS[@]} old installation(s) to remove:"
-
-    for old_dir in "${OLD_INSTALLATIONS[@]}"; do
-        # Skip empty paths
-        if [[ -z "$old_dir" ]]; then
-            continue
-        fi
-
-        echo "  - $old_dir"
-
-        # Check if it has uncommitted changes
-        if [[ -d "$old_dir/.git" ]]; then
-            cd "$old_dir"
-            if [[ -z "$(git status --porcelain 2>/dev/null)" ]]; then
-                cd - >/dev/null
-                rm -rf "$old_dir"
-                echo "    ✓ Removed (clean)"
-            else
-                cd - >/dev/null
-                echo "    ⚠️  Preserved (has uncommitted changes)"
-            fi
-        else
-            echo "    ⚠️  Preserved (not a git repo)"
-        fi
-    done
-}
-
 # Main installation logic
 echo ""
-
-# Always find old installations first (before any config changes)
-echo "Checking for existing installations..."
-existing_installs=()
-while IFS= read -r line; do
-    [[ -n "$line" ]] && existing_installs+=("$line")
-done < <(find_existing_installations)
-if [[ ${#existing_installs[@]} -gt 0 ]]; then
-    OLD_INSTALLATIONS=("${existing_installs[@]}")  # Save for later cleanup
-else
-    OLD_INSTALLATIONS=()  # Initialize empty array
-fi
-
-if [[ ${#existing_installs[@]} -gt 0 ]]; then
-    echo "Found ${#existing_installs[@]} existing installation(s):"
-    for install in "${existing_installs[@]}"; do
-        echo "  - $install"
-    done
-    echo ""
-fi
 
 # Handle development mode
 if [[ "$DEV_MODE" == "true" ]]; then
@@ -396,19 +224,12 @@ else
         safe_git_update "$INSTALL_DIR"
         cd "$INSTALL_DIR"
     else
-        # Need to install at new location
-        if [[ ${#existing_installs[@]} -gt 0 ]]; then
-            # Migrate from old location
-            old_install="${existing_installs[0]}"
-            migrate_installation "$old_install"
-        else
-            # Fresh installation
-            echo "No existing installation found"
-            echo "Installing fresh to ~/.opencode-docs..."
+        # Fresh installation
+        echo "No existing installation found"
+        echo "Installing fresh to ~/.opencode-docs..."
 
-            git clone -b "$INSTALL_BRANCH" https://codeberg.org/zcutlip/opencode-docs.git "$INSTALL_DIR"
-            cd "$INSTALL_DIR"
-        fi
+        git clone -b "$INSTALL_BRANCH" https://codeberg.org/zcutlip/opencode-docs.git "$INSTALL_DIR"
+        cd "$INSTALL_DIR"
     fi
 fi
 
@@ -526,9 +347,6 @@ else
 fi
 
 # Note: Do NOT modify docs_manifest.json - it's tracked by git and would break updates
-
-# Clean up old installations now that v0.4 is set up
-cleanup_old_installations
 
 # Success message
 echo ""
