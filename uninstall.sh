@@ -13,7 +13,7 @@ find_all_installations() {
     local paths=()
     
     # From command file
-    if [[ -f ~/.opencode/commands/docs.md ]]; then
+    if [[ -f ~/.config/opencode/commands/docs.md ]]; then
         while IFS= read -r line; do
             if [[ "$line" =~ Execute:.*opencode-docs ]]; then
                 local path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
@@ -26,26 +26,7 @@ find_all_installations() {
                     paths+=("$(dirname "$path")")
                 fi
             fi
-        done < ~/.opencode/commands/docs.md
-    fi
-    
-    # From hooks
-    if [[ -f ~/.opencode/settings.json ]]; then
-        local hooks=$(jq -r '.hooks.PreToolUse[]?.hooks[]?.command // empty' ~/.opencode/settings.json 2>/dev/null)
-        while IFS= read -r cmd; do
-            if [[ "$cmd" =~ opencode-docs ]]; then
-                local found=$(echo "$cmd" | grep -o '[^ "]*opencode-docs[^ "]*' || true)
-                while IFS= read -r path; do
-                    [[ -z "$path" ]] && continue
-                    path="${path/#\~/$HOME}"
-                    # Clean up path to get the opencode-docs directory
-                    if [[ "$path" =~ (.*/opencode-docs)(/.*)?$ ]]; then
-                        path="${BASH_REMATCH[1]}"
-                    fi
-                    [[ -d "$path" ]] && paths+=("$path")
-                done <<< "$found"
-            fi
-        done <<< "$hooks"
+        done < ~/.config/opencode/commands/docs.md
     fi
     
     # Deduplicate - handle empty array case
@@ -69,8 +50,7 @@ if [[ ${#installations[@]} -gt 0 ]]; then
 fi
 
 echo "This will remove:"
-echo "  • The /docs command from ~/.opencode/commands/docs.md"
-echo "  • All opencode-docs hooks from ~/.opencode/settings.json"
+echo "  • The /docs command from ~/.config/opencode/commands/docs.md"
 if [[ ${#installations[@]} -gt 0 ]]; then
     echo "  • Installation directories (if safe to remove)"
 fi
@@ -84,24 +64,9 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
 fi
 
 # Remove command file
-if [[ -f ~/.opencode/commands/docs.md ]]; then
-    rm -f ~/.opencode/commands/docs.md
+if [[ -f ~/.config/opencode/commands/docs.md ]]; then
+    rm -f ~/.config/opencode/commands/docs.md
     echo "✓ Removed /docs command"
-fi
-
-# Remove hooks
-if [[ -f ~/.opencode/settings.json ]]; then
-    cp ~/.opencode/settings.json ~/.opencode/settings.json.backup
-    
-    # Remove ALL hooks containing opencode-docs
-    jq '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[] | select(.hooks[0].command | contains("opencode-docs") | not)]' ~/.opencode/settings.json > ~/.opencode/settings.json.tmp
-    
-    # Clean up empty structures
-    jq 'if .hooks.PreToolUse == [] then .hooks |= if . == {PreToolUse: []} then {} else del(.PreToolUse) end else . end | if .hooks == {} then del(.hooks) else . end' ~/.opencode/settings.json.tmp > ~/.opencode/settings.json.tmp2
-    
-    mv ~/.opencode/settings.json.tmp2 ~/.opencode/settings.json
-    rm -f ~/.opencode/settings.json.tmp
-    echo "✓ Removed hooks (backup: ~/.opencode/settings.json.backup)"
 fi
 
 # Remove directories

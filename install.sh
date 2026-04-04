@@ -258,15 +258,15 @@ fi
 
 # Always update command (in case it points to old location)
 echo "Setting up /docs command..."
-mkdir -p ~/.opencode/commands
+mkdir -p ~/.config/opencode/commands
 
 # Remove old command if it exists
-if [[ -f ~/.opencode/commands/docs.md ]]; then
+if [[ -f ~/.config/opencode/commands/docs.md ]]; then
     echo "  Updating existing command..."
 fi
 
 # Create simplified docs command
-cat > ~/.opencode/commands/docs.md << 'EOF'
+cat > ~/.config/opencode/commands/docs.md << 'EOF'
 Execute the OpenCode Docs helper script at ~/.opencode-docs/opencode-docs-helper.sh
 
 Usage:
@@ -300,51 +300,12 @@ When showing what's new:
 📚 COMMUNITY MIRROR - NOT AFFILIATED WITH OPENCODE
 
 Every request checks for the latest documentation from GitHub (takes ~0.4s).
-The helper script handles all functionality including auto-updates.
+The helper script handles all functionality including on-demand updates.
 
 Execute: ~/.opencode-docs/opencode-docs-helper.sh "$ARGUMENTS"
 EOF
 
 echo "✓ Created /docs command"
-
-# Always update hook (remove old ones pointing to wrong location)
-echo "Setting up automatic updates..."
-
-# Simple hook that just calls the helper script
-HOOK_COMMAND="~/.opencode-docs/opencode-docs-helper.sh hook-check"
-
-if [ -f ~/.opencode/settings.json ]; then
-    # Update existing settings.json
-    echo "  Updating OpenCode settings..."
-
-    # First remove ALL hooks that contain "opencode-docs" anywhere in the command
-    # This catches old installations at any path
-    jq '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[] | select(.hooks[0].command | contains("opencode-docs") | not)]' ~/.opencode/settings.json > ~/.opencode/settings.json.tmp
-
-    # Then add our new hook
-    jq --arg cmd "$HOOK_COMMAND" '.hooks.PreToolUse = [(.hooks.PreToolUse // [])[]] + [{"matcher": "Read", "hooks": [{"type": "command", "command": $cmd}]}]' ~/.opencode/settings.json.tmp > ~/.opencode/settings.json
-    rm -f ~/.opencode/settings.json.tmp
-    echo "✓ Updated OpenCode settings"
-else
-    # Create new settings.json
-    echo "  Creating OpenCode settings..."
-    jq -n --arg cmd "$HOOK_COMMAND" '{
-        "hooks": {
-            "PreToolUse": [
-                {
-                    "matcher": "Read",
-                    "hooks": [
-                        {
-                            "type": "command",
-                            "command": $cmd
-                        }
-                    ]
-                }
-            ]
-        }
-    }' > ~/.opencode/settings.json
-    echo "✓ Created OpenCode settings"
-fi
 
 # Note: Do NOT modify docs_manifest.json - it's tracked by git and would break updates
 
@@ -362,9 +323,6 @@ if [[ "$DEV_MODE" == "true" ]]; then
     echo "  /docs config          # Read config documentation"
     echo "  /docs -t             # Check when docs were last updated"
     echo "  /docs what's new    # See recent documentation changes"
-    echo ""
-    echo "⚠️  Auto-updates: Disabled in development mode"
-    echo "  (Hook is installed but no-ops to avoid clobbering your work)"
 else
     echo "📂 Location: ~/.opencode-docs"
     echo ""
@@ -372,12 +330,8 @@ else
     echo "  /docs config          # Read config documentation"
     echo "  /docs -t             # Check when docs were last updated"
     echo "  /docs what's new    # See recent documentation changes"
-    echo ""
-    echo "🔄 Auto-updates: Enabled - syncs automatically when GitHub has newer content"
 fi
 
 echo ""
 echo "Available topics:"
 ls "$INSTALL_DIR/docs" | grep '\.md$' | sed 's/\.md$//' | sort | column -c 60
-echo ""
-echo "⚠️  Note: Restart OpenCode for auto-updates to take effect"

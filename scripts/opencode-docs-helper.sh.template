@@ -308,8 +308,8 @@ uninstall() {
     echo ""
 
     echo "This will remove:"
-    echo "  • The /docs command from ~/.opencode/commands/docs.md"
-    echo "  • The auto-update hook from ~/.opencode/settings.json"
+    echo "  • The /docs command from ~/.config/opencode/commands/docs.md"
+    echo "  • Auto-updates happen when you run /docs (no background hook)"
     echo "  • The installation directory ~/.opencode-docs"
     echo ""
 
