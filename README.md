@@ -41,7 +41,7 @@ This will:
 
 ### Check freshness
 ```bash
-/docs -t              # Show sync status with GitHub
+/docs -t              # Show sync status with Codeberg
 /docs -t config       # Check sync status, then read config docs
 ```
 
@@ -75,8 +75,7 @@ Run `/docs` to see the full list of available topics.
 
 ## How Updates Work
 
-- GitHub Actions fetches the latest docs every 3 hours
-- When you use `/docs`, it checks for updates from GitHub
+- When you use `/docs`, it checks for updates from Codeberg
 - Updates are pulled on-demand when available
 - Run `/docs -t` to manually check sync status
 
@@ -84,6 +83,11 @@ To force an update, re-run the installer:
 ```bash
 curl -fsSL https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/install.sh | bash
 ```
+
+## TODO
+
+- Port GitHub Actions to Codeberg CI:
+  - fetches the latest docs every 3 hours
 
 ## Local Development
 
