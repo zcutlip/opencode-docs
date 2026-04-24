@@ -69,8 +69,8 @@
     "go.md": {
       "original_url": "https://opencode.ai/docs/go",
       "original_md_url": "https://opencode.ai/docs/go.md",
-      "hash": "cf2c9e0662053a88d9ac747b9e31a24c40bb304ec5ea9100eb4906e5dbdc0744",
-      "last_updated": "2026-04-23T18:18:39.081783"
+      "hash": "6fd6f7fd5fb62659c5260b72249b55dce40565c201af5e25c5920c1a735b5aa7",
+      "last_updated": "2026-04-24T15:58:45.375697"
     },
     "ide.md": {
       "original_url": "https://opencode.ai/docs/ide",
@@ -129,8 +129,8 @@
     "providers.md": {
       "original_url": "https://opencode.ai/docs/providers",
       "original_md_url": "https://opencode.ai/docs/providers.md",
-      "hash": "f28ac3033119c305028f9e55fbafaea172e86936fffb4f7feea8a257e2062975",
-      "last_updated": "2026-04-20T09:16:23.321318"
+      "hash": "85c67c8866a498edfe1b76618fcabd34d906ecbdd537389dba0ca978a80b6f4b",
+      "last_updated": "2026-04-24T15:59:03.445233"
     },
     "rules.md": {
       "original_url": "https://opencode.ai/docs/rules",
@@ -201,13 +201,13 @@
     "zen.md": {
       "original_url": "https://opencode.ai/docs/zen",
       "original_md_url": "https://opencode.ai/docs/zen.md",
-      "hash": "f2046fd4fea13c3b13f00b02a0465df343ba4009c061e5b9c94a0d6598c99cef",
-      "last_updated": "2026-04-23T18:19:18.200535"
+      "hash": "6f7c0e716a4685ff8a703c9c9d5d9e59614655676569f3db966d54c06f9b37c8",
+      "last_updated": "2026-04-24T15:59:25.474295"
     }
   },
   "fetch_metadata": {
-    "last_fetch_completed": "2026-04-23T21:07:13.595650",
-    "fetch_duration_seconds": 62.699381,
+    "last_fetch_completed": "2026-04-24T15:59:25.476804",
+    "fetch_duration_seconds": 62.393156,
     "total_pages_discovered": 34,
     "pages_fetched_successfully": 34,
     "pages_failed": 0,
@@ -217,7 +217,7 @@
     "total_files": 34,
     "fetch_tool_version": "1.0"
   },
-  "last_updated": "2026-04-23T21:07:13.595682",
+  "last_updated": "2026-04-24T15:59:25.476862",
   "base_url": "https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/docs/",
   "github_repository": "zcutlip/opencode-docs",
   "github_ref": "main",
