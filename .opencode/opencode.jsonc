@@ -21,10 +21,12 @@
         "read": {
           "*.md": "allow",
           "/tmp/opencode-discovery/*.json": "allow",
+          "~/Sync/Projects/external-src/opencode/**": "allow",
         },
         "edit": "deny",
         "external_directory": {
           "/tmp/opencode-discovery/**": "allow",
+          "~/Sync/Projects/external-src/opencode/**": "allow",
         },
       },
     },
@@ -34,6 +36,7 @@
         "read": {
           "*.md": "allow",
           "/tmp/opencode-discovery/*.json": "allow",
+          "~/Sync/Projects/external-src/opencode/**": "allow",
         },
         "edit": {
           "*.md": "allow",
@@ -41,6 +44,7 @@
         },
         "external_directory": {
           "/tmp/opencode-discovery/**": "allow",
+          "~/Sync/Projects/external-src/opencode/**": "allow",
         },
       },
     },
