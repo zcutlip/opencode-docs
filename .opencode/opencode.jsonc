@@ -3,6 +3,7 @@
   "permission": {
     "bash": {
       "**/.opencode/skills/opencode-errata/scripts/*": "allow",
+      "git reset*": "deny",
     },
     "external_directory": {
       "/tmp/opencode/**": "allow",
