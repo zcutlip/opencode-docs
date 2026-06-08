@@ -16,7 +16,7 @@ Run after the opencode-errata skill's verification phase. Produces technical-iss
 
 ## Technical Issues Report → `technical-issues.md`
 
-Inspect errata-writer **subagent sessions** for these problem types:
+Step 1: Inspect errata-writer **subagent sessions** for these problem types:
 
 | Problem | Signatures |
 |---------|-----------|
@@ -26,6 +26,16 @@ Inspect errata-writer **subagent sessions** for these problem types:
 | Large JSON paralysis | Discovery JSON >100KB, subagent returned empty or created scripts |
 | Permission loops | Same command rejected 2+ times without modification |
 | Empty/hung results | Subagent returned empty, timed out, or produced no .md output |
+
+Step 2: Read all **verification reports** in `docs/errata/verification/`. For each ❌ or ⚠️:
+
+- If the issue was due to a deficiency in the opencode-errata skill or its scripts, document those shorcomings here.
+- Examples:
+  - "Discovery JSON Had Incorrect Paths — Writer Correctly Used Source"
+  - "Tools/ and Themes/ Not in Discovery JSON Subdirectories Array"
+  - "the writer went beyond the (incorrect) discovery data and read the actual source"
+
+These should reported as technical issues so I can address them in the skill & scripts.
 
 For each finding: severity (High/Medium/Low), affected topic, root cause, fix applied, remaining gaps.
 
