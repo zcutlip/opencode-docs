@@ -4,14 +4,17 @@
     "bash": {
       "**/.opencode/skills/opencode-errata/scripts/*": "allow",
       "git reset*": "deny",
+      "wc *": "allow",
     },
     "external_directory": {
       "/tmp/opencode/**": "allow",
       "/tmp/*.json": "allow",
+      "/tmp/opencode-discovery/**": "allow",
     },
     "read": {
       "/tmp/opencode/**": "allow",
       "/tmp/*.json": "allow",
+      "/tmp/opencode-discovery/**": "allow",
     }
   },
   "agent": {
