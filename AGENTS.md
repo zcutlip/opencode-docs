@@ -1,0 +1,25 @@
+# Project: OpenCode Docs
+
+## Mandatory
+
+After reading this document, confirm to the user you read it with a 1-2 sentence summary.
+
+## Overview
+Provides offline documentation for the OpenCode agent harness. In addition to official documentatation, it also provides errata, or gap documentation to addresses aspects of OpenCode that are not described in the official docs or where the docs are incorrect.
+
+Documenation layout
+```
+./docs       <--official documentation
+├── errata/  >--gap documentation
+```
+
+## Recurring Issues
+
+**Never** use `mkdir` inside a bash command, even guarded by `test -d` or `||`.  
+- This causes a permission prompt unconditionally
+
+**Instead:**
+- **To create files:** Use the `Edit` tool with the full path. It implicitly creates missing parent directories without a bash permission prompt.
+- **To create standalone directories:**
+    - First run `test -d <path>` (read-only, no prompt).
+    - **Only if** failure/error attempt `mkdir -p <path>`.
