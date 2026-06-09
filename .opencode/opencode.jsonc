@@ -5,6 +5,9 @@
       "**/.opencode/skills/opencode-errata/scripts/*": "allow",
       "git reset*": "deny",
       "wc *": "allow",
+      "test -f *": "allow",
+      "test -d *": "allow",
+      "echo *": "allow",
     },
     "external_directory": {
       "/tmp/opencode/**": "allow",
@@ -19,7 +22,7 @@
   },
   "agent": {
     "errata-verifier": {
-      "model": "opencode/deepseek-v4-flash-free",
+      "model": "opencode/deepseek-v4-flash",
       "permission": {
         "read": {
           "*.md": "allow",
@@ -34,7 +37,7 @@
       },
     },
     "errata-writer": {
-      "model": "opencode/deepseek-v4-flash-free",
+      "model": "opencode/deepseek-v4-flash",
       "permission": {
         "read": {
           "*.md": "allow",
@@ -44,6 +47,10 @@
         "edit": {
           "*.md": "allow",
           "*": "deny",
+        },
+        "bash": {
+          "python3 -c *": "deny",
+          "python -c *": "deny",
         },
         "external_directory": {
           "/tmp/opencode-discovery/**": "allow",
