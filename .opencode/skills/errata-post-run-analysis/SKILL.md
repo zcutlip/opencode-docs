@@ -10,7 +10,9 @@ Run after the opencode-errata skill's verification phase. Produces technical-iss
 ## Inputs
 
 - `docs/errata/verification/*.md` — verification reports from errata-verifier subagents
-- Errata-writer subagent sessions (use `session_list` to find, `session_read` to inspect)
+- Past errata-writer subagent sessions (access via `session_list` / `session_read`)
+  - *DO NOT DELEGATE* session inspection to subagents. Explore agents do not have `session_list` or `session_read` — when told to use these, they interpret tool names as file paths and search wrong directories (e.g., `~/.opencode-docs/`). Call `session_list` and `session_read` yourself.
+- Delegation is fine for:
 - `docs/errata/*.md` — the errata files themselves
 - `/tmp/opencode-discovery/health-check.json` — discovery health check
 
