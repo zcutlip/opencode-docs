@@ -21,5 +21,6 @@ Documenation layout
 **Instead:**
 - **To create files:** Use the `Edit` tool with the full path. It implicitly creates missing parent directories without a bash permission prompt.
 - **To create standalone directories:**
-    - First run `test -d <path>` (read-only, no prompt).
-    - **Only if** failure/error attempt `mkdir -p <path>`.
+    - First run `test -d <path> && echo 'EXISTS!!` (read-only, no prompt).
+    - Check the exit code: `0` means exists, non-zero means doesn't exist.
+    - **Only if exit code is non-zero** (directory doesn't exist), attempt `mkdir -p <path>`.
