@@ -3,8 +3,10 @@
 The OpenCode Desktop app is an Electron-based desktop wrapper that runs the
 OpenCode server as an embedded sidecar. The official documentation covers basic
 troubleshooting and WSL integration, but several user-facing features — window
-management, native menus, proxy bypass behavior, internationalization, and
-internal migration mechanics — are undocumented or described incompletely.
+management, native menus, proxy bypass behavior, internationalization, internal
+migration mechanics, single-instance enforcement, deep link support, the image
+context menu, and the sidecar architecture — are undocumented or described
+incompletely.
 
 ---
 
@@ -127,6 +129,117 @@ UI from rendering at any zoom level other than 1×.
 
 (source: packages/desktop-electron/src/main/windows.ts:118)
 (searched: ide.md, windows-wsl.md, troubleshooting.md — not found in any)
+
+---
+
+## Undocumented: Desktop App Single Instance Lock
+
+The Desktop app uses Electron's `app.requestSingleInstanceLock()` to enforce
+single-instance behavior. Only one instance of the Desktop app can run at a
+time — attempting to launch a second instance will **bring the existing window
+to focus** instead of creating a new window.
+
+```javascript
+// Second instance behavior:
+// - macOS: open-url event triggers focus
+// - Other platforms: second-instance event triggers focus
+// No new window is created
+```
+
+This means keyboard shortcuts or terminal commands that invoke `opencode-desktop`
+while an instance is already running will simply focus the existing window.
+There is no user-facing way to open a second Desktop window.
+
+If users want multiple OpenCode sessions simultaneously, they must use the
+TUI/CLI (`opencode` in the terminal) alongside the Desktop app — or use the
+native "New Window" menu item (`Cmd+Shift+N`) which creates a new window in the
+**same** app instance.
+
+(source: packages/desktop-electron/src/main/index.ts:78)
+(searched: ide.md, windows-wsl.md, troubleshooting.md — not found in any)
+
+---
+
+## Undocumented: `opencode://` Deep Link Protocol
+
+The Desktop app registers a custom `opencode://` URL protocol handler at
+startup. This enables:
+
+- **macOS**: Handled via the `open-url` Electron event — clicking an
+  `opencode://` link in a browser or document opens the Desktop app
+- **Other platforms**: Handled via the `second-instance` event (since deep
+  links on Windows/Linux arrive through the second-instance mechanism)
+
+The deep link handler uses `consumeInitialDeepLinks` to process URLs that were
+received before the app finished launching, preventing race conditions where
+deep links are lost during startup.
+
+This is a user-facing feature — any application or website can launch into the
+OpenCode Desktop app using `opencode://<path>`. For example, a chat application
+could link to `opencode://open?project=/path/to/repo` to open a specific
+project.
+
+```bash
+# Open the Desktop app from a terminal
+open "opencode://"  # macOS
+start "opencode://" # Windows
+xdg-open "opencode://"  # Linux
+```
+
+(source: packages/desktop-electron/src/main/index.ts:83)
+(searched: ide.md, windows-wsl.md, troubleshooting.md — not found in any)
+
+---
+
+## Undocumented: Context Menu with Image Save
+
+The Desktop app uses `electron-context-menu` with the `showSaveImageAs` option
+enabled. Right-clicking on images in the webview displays a context menu with
+a **"Save Image As…"** option.
+
+This is the only custom context menu entry — there is no right-click context
+menu for text, links, or other elements (the browser default context menu is
+not overridden for those). The feature affects image-rich content like
+documentation previews, rendered markdown, and code screenshots.
+
+There is no way to configure or disable this context menu through settings.
+
+(source: packages/desktop-electron/src/main/index.ts:11)
+(searched: ide.md, windows-wsl.md, troubleshooting.md — not found in any)
+
+---
+
+## Undocumented: Sidecar Server Architecture
+
+The Desktop app always spawns an embedded OpenCode server — known as the
+**sidecar** — as an in-process child of the Electron main process. This is
+the server that handles all session logic, tool execution, and model
+interaction.
+
+Key architectural details not documented elsewhere:
+
+1. **Sidecar is always running**: Even when the user configures a
+   `defaultServerUrl` to connect to a remote server, the sidecar server
+   continues running in the background. It is only terminated when the app
+   quits.
+2. **Server lifecycle**: The sidecar is spawned during app initialization
+   and killed on `app.quit()`. It is not restartable independently — if the
+   sidecar crashes, the entire Desktop app must be restarted.
+3. **Proxy bypass**: Because the sidecar listens on `127.0.0.1`, the app
+   automatically adds loopback addresses to `NO_PROXY` (documented in the
+   Loopback Proxy Bypass section above).
+
+The troubleshooting docs mention the sidecar in passing:
+
+> OpenCode Desktop runs a local OpenCode server (the `opencode-cli` sidecar)
+> in the background.
+
+But do not explain that the sidecar persists even when connected to an external
+server URL, which can cause confusion when users expect the local server to
+stop after configuring a remote connection.
+
+(source: packages/desktop-electron/src/main/ipc.ts:22)
+(searched: ide.md, windows-wsl.md, troubleshooting.md — found brief mention at troubleshooting.md:37, without architecture details)
 
 ---
 

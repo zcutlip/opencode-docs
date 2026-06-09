@@ -1,6 +1,6 @@
 # CLI Errata
 
-Analysis of the OpenCode CLI against official docs (`cli.md`, `config.md`, `commands.md`) uncovers several undocumented global flags, subcommand flags, a completely undocumented CLI command, and environment variables present in the source but missing from the documentation. Source locations are drawn from `/tmp/opencode-discovery/cli-flags.json` and `/tmp/opencode-discovery/env-vars.json`.
+Analysis of the OpenCode CLI against official docs (`cli.md`, `config.md`, `commands.md`) uncovers undocumented global flags, subcommand flags, several undocumented CLI commands, and environment variables present in the source but missing from the documentation. Source locations are drawn from `/tmp/opencode-discovery/cli-flags.json` and `/tmp/opencode-discovery/env-vars.json`.
 
 ---
 
@@ -19,34 +19,133 @@ This flag disables the plugin loader from scanning for external plugins in `~/.c
 
 ---
 
-## Undocumented Global Flag: `--print-logs` Short Form
+## Undocumented CLI Command: `opencode plugin`
 
-The global flags table documents `--print-logs` but shows no short flag. The source does not define a short alias (`-p` or similar) — this is correct, but the entry is worth noting for consistency: the `--log-level` entry likewise has no short flag shown.
-
-(searched: cli.md — confirmed present)
-(source: packages/opencode/src/temporary.ts:19)
-
----
-
-## Undocumented CLI Command: `opencode plug`
-
-Manage OpenCode plugins at the CLI. This is a full subcommand with its own flags and is completely absent from the documentation.
+Install npm plugins and update configuration. The primary command is `opencode plugin` with `opencode plug` as an alias. This is completely absent from the documentation.
 
 ```bash
-opencode plug <plugin>           # Install a plugin
-opencode plug --global <plugin>  # Install in global config
-opencode plug --force <plugin>   # Replace existing version
+opencode plugin <module>           # Install a plugin from npm
+opencode plugin --global <module>  # Install in global config
+opencode plugin --force <module>   # Replace existing version
 ```
+
+### Positional Arguments
+
+| Argument   | Type   | Description            |
+| ---------- | ------ | ---------------------- |
+| `<module>` | string | npm module name to install |
 
 ### Flags
 
-| Flag       | Type    | Description                          |
-| ---------- | ------- | ------------------------------------ |
-| `--global` | boolean | Install in global config             |
-| `--force`  | boolean | Replace existing plugin version      |
+| Flag       | Type    | Default | Description                          |
+| ---------- | ------- | ------- | ------------------------------------ |
+| `--global` | boolean | false   | Install in global config             |
+| `--force`  | boolean | false   | Replace existing plugin version      |
 
 (searched: cli.md, config.md, commands.md — not found in any)
-(source: packages/opencode/src/cli/cmd/plug.ts:188, packages/opencode/src/cli/cmd/plug.ts:194)
+(source: packages/opencode/src/cli/cmd/plug.ts:178-198)
+
+---
+
+## Undocumented CLI Command: `opencode db`
+
+Database introspection and migration tools. Opens an interactive `sqlite3` shell or runs a query against the OpenCode internal database. Completely absent from the documentation.
+
+```bash
+opencode db query "SELECT COUNT(*) FROM sessions"  # Run query with tsv output (default)
+opencode db query "SELECT * FROM messages LIMIT 5" --format json
+opencode db path                                     # Print database file path
+opencode db migrate                                  # Migrate JSON data to SQLite
+```
+
+### Subcommands
+
+| Subcommand  | Description                                              |
+| ----------- | -------------------------------------------------------- |
+| `query`     | Run a SQL query; defaults to TSV table output, `--format json` for JSON |
+| `path`      | Print the database file path                             |
+| `migrate`   | Migrate JSON data to SQLite (merges with existing data)  |
+
+### `query` Flags
+
+| Flag       | Type   | Choices     | Default | Description   |
+| ---------- | ------ | ----------- | ------- | ------------- |
+| `--format` | string | `json`, `tsv` | `tsv`  | Output format |
+
+The database file path is printed by `opencode db path` and lives at `Global.Path.data/opencode.db`.
+
+(searched: cli.md, config.md, commands.md — not found in any)
+(source: packages/opencode/src/cli/cmd/db.ts:12-120)
+
+---
+
+## Undocumented CLI Command: `opencode pr`
+
+Fetch and checkout a GitHub PR branch, then run OpenCode in that context. Requires the `gh` CLI to be installed and authenticated. Completely absent from the documentation.
+
+```bash
+opencode pr 42    # Fetches PR #42, checks out pr/42, then starts opencode
+```
+
+### Positional Arguments
+
+| Argument   | Type   | Description            |
+| ---------- | ------ | ---------------------- |
+| `<number>` | number | PR number to checkout (required) |
+
+The command:
+1. Uses `gh pr checkout <number> --branch pr/<number> --force` to check out the PR
+2. Detects cross-repository (fork) PRs and adds the fork as a remote
+3. Parses PR body for session links and switches to the linked session
+
+(searched: cli.md, config.md, commands.md — not found in any)
+(source: packages/opencode/src/cli/cmd/pr.ts:8-138)
+
+---
+
+## Undocumented CLI Command: `opencode console`
+
+Manage OpenCode cloud console accounts. Completely absent from the documentation.
+
+```bash
+opencode console login <url>      # Log in to a console server
+opencode console logout [email]   # Log out from console
+opencode console switch           # Switch active org
+opencode console orgs             # List organizations
+opencode console open             # Open active console account in browser
+```
+
+### Subcommands
+
+| Subcommand  | Description                                              |
+| ----------- | -------------------------------------------------------- |
+| `login`     | Log in to a console server at `<url>`                    |
+| `logout`    | Log out; optionally specify account email                |
+| `switch`    | Switch active organization                               |
+| `orgs`      | List organizations for all linked accounts               |
+| `open`      | Open active console account in the browser               |
+
+(searched: cli.md, config.md, commands.md — not found in any)
+(source: packages/opencode/src/cli/cmd/account.ts:175-258)
+
+---
+
+## Undocumented CLI Command: `opencode completion`
+
+Generate shell completion scripts for bash, zsh, and fish. Built-in yargs feature wired up in the CLI but not mentioned in documentation.
+
+```bash
+opencode completion              # Print completion script
+```
+
+Pipe the output to your shell's completion directory or source it directly. For example, for zsh:
+
+```bash
+opencode completion > /usr/local/share/zsh/site-functions/_opencode
+```
+
+(searched: cli.md — no mention of completion)
+(source: packages/opencode/src/index.ts:156)
 
 ---
 
@@ -243,6 +342,24 @@ opencode debug ripgrep --query "function" --glob "*.ts" --limit 10
 
 ---
 
+## Missing `--mdns` Flag in `tui` Table
+
+The default TUI command (`opencode [project]`) section in `cli.md` lists only `--port` and `--hostname` but omits `--mdns`. The source adds all network options via `withNetworkOptions(yargs)` which includes `--mdns` and `--mdns-domain` (and `--cors`), not just `--port` and `--hostname`.
+
+| Flag     | Type    | Default | Description                                                 |
+| -------- | ------- | ------- | ----------------------------------------------------------- |
+| `--mdns` | boolean | false   | Enable mDNS service discovery (defaults hostname to 0.0.0.0) |
+
+```bash
+opencode --mdns
+```
+
+This flag is correctly documented for `opencode serve` and `opencode web` but missing from the TUI table.
+
+(source: packages/opencode/src/cli/network.ts:16-19)
+
+---
+
 ## Missing `--mdns-domain` Flag in `serve` and `web` Tables
 
 Official docs in `cli.md` list `--port`, `--hostname`, `--mdns`, and `--cors` for both `opencode serve` and `opencode web` commands, but omit `--mdns-domain`.
@@ -301,17 +418,57 @@ Two experimental environment variables exist in the source but are absent from t
 
 ### Provider-Specific Environment Variables
 
-| Variable                          | Location                          | Description                                            |
-| --------------------------------- | --------------------------------- | ------------------------------------------------------ |
-| `AICORE_DEPLOYMENT_ID`            | `provider/provider.ts:510`        | SAP AI Core deployment ID                              |
-| `AICORE_RESOURCE_GROUP`           | `provider/provider.ts:511`        | SAP AI Core resource group                             |
-| `AICORE_SERVICE_KEY`              | `provider/provider.ts:502`        | SAP AI Core service key (JSON)                         |
-| `ANTHROPIC_API_KEY`               | test files                        | API key for Anthropic provider                         |
-| `AWS_BEARER_TOKEN_BEDROCK`        | `provider/provider.ts:263`        | Bearer token for AWS Bedrock                           |
-| `EXA_API_KEY`                     | `tool/mcp-exa.ts:4`               | API key for Exa web search                             |
+| Variable                              | Location                          | Description                                            |
+| ------------------------------------- | --------------------------------- | ------------------------------------------------------ |
+| `AICORE_DEPLOYMENT_ID`                | `provider/provider.ts:510`        | SAP AI Core deployment ID                              |
+| `AICORE_RESOURCE_GROUP`               | `provider/provider.ts:511`        | SAP AI Core resource group                             |
+| `AICORE_SERVICE_KEY`                  | `provider/provider.ts:502`        | SAP AI Core service key (JSON)                         |
+| `ANTHROPIC_API_KEY`                   | test files                        | API key for Anthropic provider                         |
+| `AWS_BEARER_TOKEN_BEDROCK`            | `provider/provider.ts:263`        | Bearer token for AWS Bedrock                           |
+| `AWS_CONTAINER_CREDENTIALS_FULL_URI`  | `provider/provider.ts:275`        | AWS ECS container credentials URI for Bedrock          |
+| `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` | `provider/provider.ts:275`     | AWS ECS container credentials relative URI for Bedrock |
+| `EXA_API_KEY`                         | `tool/mcp-exa.ts:4`               | API key for Exa web search                             |
+
+### Plugin and Cloudflare Environment Variables
+
+| Variable                     | Location                          | Description                                      |
+| ---------------------------- | --------------------------------- | ------------------------------------------------ |
+| `CLOUDFLARE_ACCOUNT_ID`      | `plugin/cloudflare.ts:31`         | Cloudflare account ID for AI gateway             |
+| `CLOUDFLARE_API_TOKEN`       | `infra/console.ts:245`            | Cloudflare API token                             |
+| `CLOUDFLARE_DEFAULT_ACCOUNT_ID` | `infra/console.ts:244`         | Default Cloudflare account ID                    |
+| `CLOUDFLARE_GATEWAY_ID`      | `plugin/cloudflare.ts:41`         | Cloudflare AI gateway ID                         |
+| `OPENCODE_PLUGIN_META_FILE`  | `plugin/install.ts`, tests        | Path to plugin metadata JSON file                |
+
+### Desktop Environment Variables
+
+| Variable                  | Location                          | Default   | Description                                      |
+| ------------------------- | --------------------------------- | --------- | ------------------------------------------------ |
+| `OPENCODE_CHANNEL`        | `desktop-electron` config         | `dev`     | Desktop update channel (dev, stable, beta)       |
+| `OPENCODE_PORT`           | `desktop-electron/src/main/index.ts:296` | —    | Port for the desktop app's OpenCode server        |
+
+### Observability Environment Variables
+
+OpenCode supports OpenTelemetry for observability:
+
+| Variable                        | Location                          | Description                                      |
+| ------------------------------- | --------------------------------- | ------------------------------------------------ |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`   | `control-plane/workspace.ts:120`  | OpenTelemetry OTLP exporter endpoint             |
+| `OTEL_EXPORTER_OTLP_HEADERS`    | `control-plane/workspace.ts:119`  | OpenTelemetry OTLP exporter headers              |
+| `OTEL_RESOURCE_ATTRIBUTES`      | `control-plane/workspace.ts:121`  | OpenTelemetry resource attributes                |
+
+### Enterprise Storage Environment Variables
+
+| Variable                             | Location                   | Default     | Description                               |
+| ------------------------------------ | -------------------------- | ----------- | ----------------------------------------- |
+| `OPENCODE_STORAGE_ACCESS_KEY_ID`     | `enterprise/.../storage.ts:71` | —        | Storage access key ID                     |
+| `OPENCODE_STORAGE_ACCOUNT_ID`        | `enterprise/.../storage.ts:78` | —        | Storage account ID                        |
+| `OPENCODE_STORAGE_ADAPTER`           | `enterprise/.../storage.ts:87` | —        | Storage adapter name                      |
+| `OPENCODE_STORAGE_BUCKET`            | `enterprise/.../storage.ts:67` | —        | Storage bucket name                       |
+| `OPENCODE_STORAGE_REGION`            | `enterprise/.../storage.ts:68` | `us-east-1` | Storage region                          |
+| `OPENCODE_BASE_URL`                  | `enterprise/vite.config.ts:26` | —         | Base URL for enterprise deployment            |
 
 (searched: cli.md environment variables table and experimental section — none of the above are listed)
-(source: packages/opencode/src/flag/flag.ts, packages/opencode/src/util/network.ts, packages/opencode/src/provider/provider.ts, packages/opencode/src/tool/mcp-exa.ts, packages/opencode/src/auth/index.ts)
+(source: packages/opencode/src/flag/flag.ts, packages/opencode/src/util/network.ts, packages/opencode/src/provider/provider.ts, packages/opencode/src/tool/mcp-exa.ts, packages/opencode/src/auth/index.ts, packages/opencode/src/plugin/cloudflare.ts, packages/enterprise/src/core/storage.ts)
 
 ---
 

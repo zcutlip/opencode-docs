@@ -162,6 +162,51 @@ user-facing, yet it is not described in the documentation.
 
 ---
 
+## Undocumented Behavior: Action-Only Permission Keys
+
+The config schema distinguishes two types of permission keys:
+
+- **`Action`** — accepts a flat string only: `"allow"`, `"deny"`, or `"ask"`
+- **`Rule`** — accepts either a flat action string or a per-pattern object (`{ "*": "ask", "git *": "allow" }`)
+
+The schema defines several permission keys as `Action`-only, meaning they do NOT support per-pattern granularity:
+
+| Permission       | Schema type | Docs description              |
+|------------------|-------------|-------------------------------|
+| `todowrite`      | Action      | _(in existing errata above)_  |
+| `question`       | Action      | "asking the user questions"   |
+| `webfetch`       | Action      | "fetching a URL (matches the URL)" |
+| `websearch`      | Action      | "web search (matches the query)" |
+| `codesearch`     | Action      | "code search (matches the query)" |
+| `doom_loop`      | Action      | "triggered when the same tool call repeats 3 times" |
+
+The docs for `webfetch`, `websearch`, and `codesearch` say they "match" their respective inputs, which implies per-pattern object syntax is supported (like `bash: { "rm *": "deny" }`). In reality, these keys only accept a flat action string:
+
+```json title="opencode.json"
+// This works — flat action
+{
+  "permission": {
+    "webfetch": "deny"
+  }
+}
+
+// This does NOT work — schema will reject the object form
+{
+  "permission": {
+    "webfetch": { "https://evil.com": "deny" }
+  }
+}
+```
+
+For `question` and `doom_loop`, the docs don't claim pattern matching, but listing them alongside `Rule`-typed permissions in a single bullet list without distinction is misleading. Users may reasonably try to use per-pattern object syntax with these keys and get schema validation errors.
+
+The `todowrite` key was previously noted as Action-only in this errata. The same restriction applies to all keys above.
+
+(source: packages/opencode/src/config/permission.ts:42-48)
+(searched: permissions.md cli.md config.md — no mention of Action-only restriction for any key)
+
+---
+
 ## Undocumented Behavior: Session-Level Permission Override
 
 The official docs state that "agent rules take precedence" over global config,
@@ -223,6 +268,50 @@ This means the user is prompted for approval, not automatically blocked. The
 user and allows the operation if approved.
 
 (source: packages/opencode/src/agent/agent.ts:100-102)
+
+---
+
+## Corrections: `question` Default Is `"deny"`, Not `"allow"`
+
+Official docs state in `permissions.md:147`:
+
+> Most permissions default to `"allow"`.
+
+The built-in agent defaults in source code are:
+
+```typescript
+const defaults = Permission.fromConfig({
+  "*": "allow",
+  doom_loop: "ask",
+  external_directory: {
+    "*": "ask",
+    ...
+  },
+  question: "deny",     // <-- denied by default
+  plan_enter: "deny",
+  plan_exit: "deny",
+  read: {
+    "*": "allow",
+    "*.env": "ask",
+    "*.env.*": "ask",
+    "*.env.example": "allow",
+  },
+})
+```
+
+**The `question` permission defaults to `"deny"` in agent built-in defaults.** The two primary agents (build, plan) override this to `"allow"`, which means most user-facing sessions work with the question tool. However, subagents that do **not** explicitly override `question` — including `general` and `explore` — inherit the default `"deny"` and cannot ask the user questions.
+
+This means the following scenario:
+
+- A custom subagent set up via `opencode.json` or markdown with `question: "ask"` will work as expected.
+- A subagent that doesn't specify `question` at all will have it silently denied, even though the docs say "most permissions default to `\"allow\"`".
+
+The docs should either:
+1. Qualify "most" by listing `question`, `plan_enter`, and `plan_exit` as exceptions.
+2. Or clarify that these defaults apply to primary agents, while subagents may have different effective defaults.
+
+(source: packages/opencode/src/agent/agent.ts:87-104)
+(searched: permissions.md, agents.md, config.md — no mention of `question` default)
 
 ---
 

@@ -47,9 +47,23 @@ Instructions from: docs/guidelines.md
 - Conflicting instructions are **not** resolved by precedence; the model must reconcile them
 - File paths are always included, which means the model knows the origin of each instruction block
 
+**System prompt assembly order:**
+
+The full system prompt is assembled in this specific order (prompt.ts:1482):
+
+```js
+const system = [...env, ...(skills ? [skills] : []), ...instructions]
+```
+
+1. **Environment info** — model name, working directory, git worktree, platform, date (system.ts:48-62)
+2. **Skills** (if available and not disabled by permissions) — available skill descriptions in verbose format (system.ts:65-77)
+3. **Instructions** — all instruction files from AGENTS.md, CLAUDE.md, CONTEXT.md, and the `instructions` config array
+
+This means user-provided instruction files always come **last** in the system prompt, after the environment and skills blocks. Environment information (model name, working directory, platform) is prepended before any user content, and skill instructions precede custom instruction files.
+
 This assembly behavior is not described in any of the official docs, though the features that feed into it (AGENTS.md locations, `instructions` config array) are documented individually.
 
-(source: packages/opencode/src/session/prompt.ts:1482; searched: rules.md, agents.md, config.md — not found in any)
+(source: packages/opencode/src/session/prompt.ts:1482, system.ts:48-77; searched: rules.md, agents.md, config.md — not found in any)
 
 ---
 
@@ -116,3 +130,73 @@ Note: `OPENCODE_DISABLE_CLAUDE_CODE` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` p
 Both env vars converge to identical behavior — they disable the CLAUDE.md fallback at instruction discovery time. There is no differentiation between them in practice since only `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is ever checked by the system. Both are more restrictive than the docs' "reading" description suggests.
 
 (source: packages/opencode/src/session/instruction.ts:19, packages/opencode/src/flag/flag.ts:48)
+
+---
+
+## Undocumented: `CONTEXT.md` File Discovery
+
+The source code includes `CONTEXT.md` as a deprecated fallback file in the project-level instruction discovery array:
+
+```js
+const FILES = [
+  "AGENTS.md",
+  ...(Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT ? [] : ["CLAUDE.md"]),
+  "CONTEXT.md", // deprecated
+]
+```
+
+If a `CONTEXT.md` file exists in the project directory, it will be discovered as the **last** fallback after `AGENTS.md` and `CLAUDE.md`. Unlike `CLAUDE.md`, there is no environment variable to disable `CONTEXT.md` — it is unconditionally included in the search. If `AGENTS.md` and `CLAUDE.md` are both absent but `CONTEXT.md` exists, the latter will be loaded.
+
+This file is not mentioned in any official documentation. No reference to `CONTEXT.md` appears in `rules.md`, `agents.md`, `config.md`, or `modes.md`. The `// deprecated` comment suggests it is a legacy feature retained for backwards compatibility, but it remains active and discoverable.
+
+(source: packages/opencode/src/session/instruction.ts:17-21; searched: rules.md, agents.md, config.md, modes.md — not found in any)
+
+---
+
+## Undocumented: First-Match-Wins Discovery vs All-Matches Config Instructions
+
+The instruction file discovery system uses two different matching strategies depending on the source:
+
+| Source | Strategy | Behavior |
+|--------|----------|----------|
+| Project-level FILES (`AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`) | First-match-wins | Walks up from CWD to worktree root; breaks after finding the **first** file in order |
+| Global files (`OPENCODE_CONFIG_DIR`, `~/.config/opencode/`, `~/.claude/`) | First-match-wins | Checks paths in order; breaks after finding the **first existing** file |
+| `config.instructions` array | All-matches | Collects **every** matching file from all ancestor directories via `globUp` |
+
+For the project-level search, this means only **one** instruction file is used — the closest one found walking up from the current directory. Even if multiple `AGENTS.md` files exist in different parent directories, only the first match is included.
+
+For global files, the actual precedence order is:
+1. `OPENCODE_CONFIG_DIR/AGENTS.md` (if `OPENCODE_CONFIG_DIR` is set)
+2. `~/.config/opencode/AGENTS.md`
+3. `~/.claude/CLAUDE.md` (if not disabled by env var)
+
+Only the first existing file from this list is loaded — the rest are skipped.
+
+For `config.instructions`, all glob-matching files at all ancestor levels are included. A glob like `packages/*/AGENTS.md` can match multiple files across different subdirectories of the project, and all of them will be added to the system prompt.
+
+This behavioral asymmetry is not documented in `rules.md` or `config.md`.
+
+(source: packages/opencode/src/session/instruction.ts:120–161; searched: rules.md, config.md — not found in any)
+
+---
+
+## Undocumented: Instruction Sidecar Attachment on File Reads
+
+When the model reads a file during a conversation using the Read tool, OpenCode automatically walks upward from that file's directory and attaches nearby instruction files (AGENTS.md, CLAUDE.md, CONTEXT.md) as transient instruction blocks — even if those files were not part of the initial system prompt.
+
+This is implemented in the `resolve()` function (instruction.ts:186–228). The algorithm:
+
+1. When a file is read, the system walks from the file's directory **upward** to the project root (git worktree root)
+2. At each ancestor directory, it checks for `AGENTS.md`, `CLAUDE.md`, or `CONTEXT.md`
+3. If found and not already loaded (either in the system prompt or previously attached for this message), the file is attached with the standard `Instructions from: <filepath>` prefix
+4. Deduplication is handled per message via a claims tracking system — the same instruction file won't be attached twice within the same assistant message
+5. The walk stops at the project root — files outside the worktree are not considered
+
+This means reading a deeply nested file can dynamically inject instruction files from intermediate directories into the model's context. For example, reading `packages/foo/src/index.ts` will walk up from `packages/foo/src/` to `packages/foo/` to the project root, attaching `packages/foo/AGENTS.md` if it exists and wasn't already in the base system prompt.
+
+**Behavioral implications:**
+- Instruction files located near specific source directories are automatically activated when the model reads files in those directories
+- The model may see different instruction files depending on which files it reads during a session
+- This creates a form of directory-scoped instruction injection that works independently of the base system prompt discovery
+
+(source: packages/opencode/src/session/instruction.ts:186–228; searched: rules.md, agents.md, config.md — not found in any)

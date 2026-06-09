@@ -46,6 +46,14 @@ All 33 themes are imported and registered in `DEFAULT_THEMES` starting at line
 88 of `theme.tsx`. The home screen tip (`tips-view.tsx:5`) correctly reports
 the count as `Object.keys(DEFAULT_THEMES).length`.
 
+### Default theme omitted from table
+
+The docs intro paragraph states "By default, OpenCode uses our own `opencode`
+theme" (line 3), yet the `opencode` theme is absent from the built-in themes
+table. A user scanning the table to find the default will not see it listed.
+The `opencode` theme is registered at line 110 alongside all other built-in
+themes and should appear in the table alongside the rest.
+
 (searched: themes.md, tui.md - theme table only lists 10 of 33)
 
 ---
@@ -291,6 +299,43 @@ kill -SIGUSR2 <opencode-pid>
 
 (searched: themes.md, tui.md — not found in any)
 (source: packages/opencode/src/cli/cmd/tui/context/theme.tsx:406-410)
+
+---
+
+## Undocumented Metadata: Theme Variant Classification
+
+Each built-in theme carries `hasDark` and `hasLight` fields indicating whether
+it provides its own dedicated dark or light color variant. While all theme JSON
+files define both dark and light color values, these flags track a separate
+classification — whether the theme is inherently a "dark" or "light" scheme:
+
+**TUI themes** — Most themes have `hasDark: false, hasLight: false`,
+indicating no explicit mode classification. A subset are classified as
+dark-only (`hasDark: true, hasLight: false`):
+
+| Theme | `hasDark` | `hasLight` |
+|---|---|---|
+| `nightowl` | true | false |
+| `nord` | true | false |
+| `osaka-jade` | true | false |
+| `one-dark` | true | false |
+| `opencode` | true | false |
+| `orng` | true | false |
+| `lucent-orng` | true | false |
+
+No TUI themes are classified as light-only; all others are unclassified.
+
+**Desktop themes** — All four desktop-exclusive themes have
+`hasDark: true, hasLight: true`, supporting both mode classifications.
+
+This classification likely controls theme filtering or default mode selection
+in the UI (e.g., which themes appear in dark vs light mode listings), but it is
+not exposed to users or documented. The theme system's `mode` state (line 126)
+tracks the current mode as `"dark"` or `"light"`, and theme colors are resolved
+against the active mode regardless of these flags.
+
+(source: /tmp/opencode-discovery/themes.json - `hasDark`/`hasLight` per theme)
+(searched: themes.md — not found in any)
 
 ---
 

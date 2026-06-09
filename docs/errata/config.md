@@ -3,8 +3,9 @@
 The official config documentation covers most top-level options, but several
 configuration keys and sub-options are missing or under-documented. This errata
 documents config features present in the OpenCode source schema
-(`packages/opencode/src/config/config.ts`) that have no corresponding entry in
-the official docs.
+(`packages/opencode/src/config/config.ts`) and the SDK type definitions
+(`packages/sdk/js/src/v2/gen/types.gen.ts`) that have no corresponding entry
+in the official docs.
 
 ---
 
@@ -253,6 +254,75 @@ authentication endpoint, not the model API endpoint.
 
 (source: packages/opencode/src/config/provider.ts:84-86;
 searched: config.md, providers.md — not found in any)
+
+---
+
+## Undocumented Agent Config Option: `variant`
+
+Select a model variant for an agent via the `variant` field in the agent
+configuration. While model variants are documented as a provider-level concept
+(`provider.<name>.models.<model>.variants`), the per-agent `variant` field
+lets you pick which variant of the agent's configured model to use.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "deep-thinker": {
+      "description": "Uses high reasoning effort",
+      "model": "openai/gpt-5",
+      "variant": "high"
+    },
+    "quick-responder": {
+      "description": "Uses minimal reasoning",
+      "model": "openai/gpt-5",
+      "variant": "minimal"
+    }
+  }
+}
+```
+
+If not set, the model's default variant is used. This is distinct from the
+`--variant` CLI flag and the `variant_cycle` keybind — those operate at the
+session level, whereas this sets a fixed default for an agent.
+
+(searched: config.md, agents.md — not found in any;
+source: packages/sdk/js/src/v2/gen/types.gen.ts:1234)
+
+---
+
+## Undocumented MCP OAuth Config Option: `redirectUri`
+
+When configuring OAuth for a remote MCP server, you can override the default
+redirect URI using the `redirectUri` field inside the `oauth` block.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "my-oauth-server": {
+      "type": "remote",
+      "url": "https://mcp.example.com/mcp",
+      "oauth": {
+        "clientId": "{env:MY_MCP_CLIENT_ID}",
+        "clientSecret": "{env:MY_MCP_CLIENT_SECRET}",
+        "redirectUri": "https://my-app.example.com/oauth/callback"
+      }
+    }
+  }
+}
+```
+
+Defaults to `http://127.0.0.1:19876/mcp/oauth/callback`. Set this when you
+need to use a custom callback endpoint (e.g., when integrating with a web
+application that handles the OAuth exchange server-side).
+
+The official docs document `clientId`, `clientSecret`, and `scope` for the
+`oauth` block but omit `redirectUri`.
+
+(searched: mcp-servers.md — clientId, clientSecret, scope listed but
+redirectUri missing;
+source: packages/sdk/js/src/v2/gen/types.gen.ts:1431)
 
 ---
 

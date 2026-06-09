@@ -83,6 +83,89 @@ The official docs show `$schema` in examples (config.md:11, line 11) as part of 
 
 ---
 
+## Undocumented: Config File Preference (`.jsonc` over `.json`)
+
+When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode prefers `.jsonc` over `.json`. The `ConfigPaths.fileInDirectory` helper returns `[dir/name.jsonc, dir/name.json]` in priority order, where `.jsonc` is always listed first and loaded preferentially.
+
+```typescript
+// packages/opencode/src/config/paths.ts:45
+// Returns [dir/name.json, dir/name.jsonc] — .jsonc preferred
+```
+
+If OpenCode finds an `opencode.jsonc` file, it will use it and skip `opencode.json` in the same directory. This matters when:
+
+- Migrating from `.json` to `.jsonc` — you should delete the old `.json` file, not just leave both
+- Version-controlling config — `.jsonc` enables comments, which is the recommended format for shared configs
+- A stale `.json` alongside a newer `.jsonc` is silently ignored, which can be confusing when debugging
+
+The official docs at config.md:7 state that "OpenCode supports both JSON and JSONC formats" but do not specify the precedence when both formats are present in the same directory.
+
+(searched: config.md — mentions both formats but not precedence behavior)
+
+(source: packages/opencode/src/config/paths.ts:45)
+
+---
+
+## Corrections: `modes/` Directory Is Deprecated
+
+Official docs at config.md:53 list `modes/` as a valid `.opencode` subdirectory alongside `agents/`, `commands/`, etc., with no deprecation note. The modes.md page has a caution (line 2-3) saying the `mode` **config option** is deprecated, but continues to document `.opencode/modes/` markdown files as a fully active feature (e.g., line 83-86, line 264-266).
+
+However, the actual source code treats the entire `{mode,modes}/*.md` glob pattern as **deprecated**:
+
+```
+// packages/opencode/src/config/agent.ts:149
+// Mode definitions. Deprecated — use agents instead.
+```
+
+This means:
+- New configs should use `.opencode/agents/` instead of `.opencode/modes/`
+- The `modes/` directory may be removed in a future release
+- Existing mode definitions still work but produce no deprecation warning at runtime, giving a false sense of permanence
+
+The official docs should clearly deprecate both the `mode` config option **and** the `.opencode/modes/` directory, directing users to migrate to `.opencode/agents/`.
+
+(searched: config.md, modes.md — config.md lists modes/ without deprecation, modes.md deprecates the option but not the directory)
+
+(source: packages/opencode/src/config/agent.ts:149)
+
+---
+
+## Undocumented: Plugin Entry Point Resolution Order
+
+When loading local plugins from `.opencode/plugins/` or `~/.config/opencode/plugins/`, OpenCode resolves entry points in a specific order. Both individual files and directory-based plugins are supported:
+
+For **single-file plugins**, any `.ts` or `.js` file at the top level of the plugins directory is loaded directly.
+
+For **directory-based plugins** (a subdirectory with an index file), the entry point resolution order is:
+1. `index.ts`
+2. `index.tsx`
+3. `index.js`
+4. `index.mjs`
+5. `index.cjs`
+
+```
+.opencode/plugins/
+├── greet.ts                  ✓ loaded (single file)
+├── database/
+│   ├── index.ts              ✓ loaded (directory entry point)
+│   ├── schema.ts             ✓ loaded (sidecar file)
+│   └── migrations/
+│       └── 001.sql           not loaded (not a plugin file)
+└── helpers/
+    ├── package.json          ✓ provides dependencies
+    └── index.mjs             ✓ loaded (entry point, 4th priority)
+```
+
+The entry point resolution happens in the plugin loader and determines which file is treated as the module root for directory-style plugins.
+
+Additionally, **local plugins skip npm compatibility checks** that npm-installed plugins go through. This means local plugins can use `@opencode-ai/plugin` peer dependencies without version matching — they are assumed to be compatible with the current OpenCode version.
+
+(searched: plugins.md — mentions "Files in these directories are automatically loaded at startup" (line 20) but does not specify entry point resolution or that npm compatibility checks are skipped)
+
+(source: packages/opencode/src/config/plugin.ts:33)
+
+---
+
 ## Undocumented: Subdirectory Depth Support Varies by Directory Type
 
 OpenCode uses glob patterns to scan each `.opencode` subdirectory, and these patterns differ significantly in whether they support nested subdirectories:
