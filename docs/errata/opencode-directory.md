@@ -1,6 +1,11 @@
 # OpenCode Directory Errata
 
-The `.opencode` directory structure is described at a high level in the config docs (config.md line 53 lists the recognized subdirectory names), with individual directories covered in their respective feature pages. However, several important behaviors — including auto-created directories, search exclusions, config file auto-generation, and subdirectory depth support — are missing from the official documentation.
+The `.opencode` directory structure is described at a high level in the config
+docs (config.md line 53 lists the recognized subdirectory names), with
+individual directories covered in their respective feature pages. However,
+several important behaviors — including auto-created directories, search
+exclusions, config file auto-generation, and subdirectory depth support — are
+missing from the official documentation.
 
 ---
 
@@ -85,18 +90,14 @@ The official docs show `$schema` in examples (config.md:11, line 11) as part of 
 
 ## Undocumented: Config File Preference (`.jsonc` over `.json`)
 
-When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode prefers `.jsonc` over `.json`. The `ConfigPaths.fileInDirectory` helper returns `[dir/name.jsonc, dir/name.json]` in priority order, where `.jsonc` is always listed first and loaded preferentially.
+When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode loads **both** files and merges them, with `.jsonc` values overriding `.json` for conflicting keys. The `ConfigPaths.fileInDirectory` helper returns `[dir/name.json, dir/name.jsonc]` — `.jsonc` is loaded second and its values take precedence during merge.
 
-```typescript
-// packages/opencode/src/config/paths.ts:45
-// Returns [dir/name.json, dir/name.jsonc] — .jsonc preferred
-```
+This follows the same merge model described at config.md:31: "Configuration files are merged together, not replaced. [...] Later configs override earlier ones only for conflicting keys. Non-conflicting settings from all configs are preserved." Since `.jsonc` is loaded after `.json`, it acts as the "later" config.
 
-If OpenCode finds an `opencode.jsonc` file, it will use it and skip `opencode.json` in the same directory. This matters when:
+Practical implications:
 
-- Migrating from `.json` to `.jsonc` — you should delete the old `.json` file, not just leave both
-- Version-controlling config — `.jsonc` enables comments, which is the recommended format for shared configs
-- A stale `.json` alongside a newer `.jsonc` is silently ignored, which can be confusing when debugging
+- Migrating from `.json` to `.jsonc` — you should delete the old `.json` file to avoid confusion, since both remain active
+- A stale `.json` alongside a newer `.jsonc` still contributes non-conflicting settings, which can be surprising when debugging
 
 The official docs at config.md:7 state that "OpenCode supports both JSON and JSONC formats" but do not specify the precedence when both formats are present in the same directory.
 
@@ -106,27 +107,29 @@ The official docs at config.md:7 state that "OpenCode supports both JSON and JSO
 
 ---
 
-## Corrections: `modes/` Directory Is Deprecated
+## Corrections: `modes/` and `mode` Config Option — Deprecation Scope Is Narrower Than Suggested
 
-Official docs at config.md:53 list `modes/` as a valid `.opencode` subdirectory alongside `agents/`, `commands/`, etc., with no deprecation note. The modes.md page has a caution (line 2-3) saying the `mode` **config option** is deprecated, but continues to document `.opencode/modes/` markdown files as a fully active feature (e.g., line 83-86, line 264-266).
+The official modes.md page has a caution (line 2-3) stating that the `mode` **config option** is deprecated in favor of `agent`, but continues to document `.opencode/modes/` markdown files as a fully active feature (e.g., lines 83-86, 264-266). The config.md page at line 53 lists `modes/` as a valid `.opencode` subdirectory without any deprecation note.
 
-However, the actual source code treats the entire `{mode,modes}/*.md` glob pattern as **deprecated**:
+The source code contains a full `loadMode()` implementation (`{mode,modes}/*.md` glob, lines 147-180 of `agent.ts`), identical in structure to `load()`, with **no deprecation markers, no removal warnings, and no feature flags**. The comment "Mode definitions. Deprecated — use agents instead." does not exist in the source — the deprecation comments in this file only apply to the `tools` and `maxSteps` fields.
 
 ```
-// packages/opencode/src/config/agent.ts:149
-// Mode definitions. Deprecated — use agents instead.
+// Actual source: loadMode() at agent.ts:147 — no deprecation
+export async function loadMode(dir: string) {
+  for (const item of await Glob.scan("{mode,modes}/*.md", {
+    // No deprecation markers
 ```
 
 This means:
-- New configs should use `.opencode/agents/` instead of `.opencode/modes/`
-- The `modes/` directory may be removed in a future release
-- Existing mode definitions still work but produce no deprecation warning at runtime, giving a false sense of permanence
+- The `mode` config option is deprecated per the modes.md docs, but the `.opencode/modes/` directory itself has **no deprecation markers in the source code**
+- `loadMode()` is a fully functional function called alongside `load()` during module initialization
+- There is no removal timeline or deprecation warning for the directory in the source
 
-The official docs should clearly deprecate both the `mode` config option **and** the `.opencode/modes/` directory, directing users to migrate to `.opencode/agents/`.
+The official docs should clarify that the deprecation applies to the **config option only**, not the `.opencode/modes/` directory, or add source-level deprecation if that is the intent.
 
-(searched: config.md, modes.md — config.md lists modes/ without deprecation, modes.md deprecates the option but not the directory)
+(searched: config.md, modes.md — config.md lists modes/ without deprecation, modes.md deprecates the option only)
 
-(source: packages/opencode/src/config/agent.ts:149)
+(source: packages/opencode/src/config/agent.ts:147-180)
 
 ---
 

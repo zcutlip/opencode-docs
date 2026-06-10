@@ -146,7 +146,8 @@ Default: `2`. Increasing this preserves more context from the most recent
 interactions at the cost of fewer compaction savings.
 
 (source: packages/opencode/src/config/config.ts:225-228;
-packages/opencode/src/session/compaction.ts:37,249)
+packages/opencode/src/session/compaction.ts:37,249;
+searched: config.md — not found)
 
 ### `compaction.preserve_recent_tokens`
 
