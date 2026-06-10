@@ -144,7 +144,7 @@ Pipe the output to your shell's completion directory or source it directly. For 
 opencode completion > /usr/local/share/zsh/site-functions/_opencode
 ```
 
-(searched: cli.md — no mention of completion)
+(searched: cli.md, config.md, commands.md — not found in any)
 (source: packages/opencode/src/index.ts:156)
 
 ---

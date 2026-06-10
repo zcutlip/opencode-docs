@@ -18,13 +18,15 @@ The Desktop app uses `electron-store` for its UI-level settings under
 settings and CLI/TUI configuration.
 
 The store is lazily instantiated (cannot be created before `app.setPath`) and
-contains only three keys:
+has three key names defined in source:
 
-| Key | Purpose | Type |
-|-----|---------|------|
-| `tauriMigrated` | Migration flag from legacy Tauri version | `boolean` |
-| `defaultServerUrl` | Custom OpenCode server URL for the desktop app | `string` |
-| `wslEnabled` | Whether WSL path conversion is active (Windows only) | `boolean` |
+| Key | Purpose | Type | Status |
+|-----|---------|------|--------|
+| `tauriMigrated` | Migration flag from legacy Tauri version | `boolean` | **Dead** — never written to store, see "Dead Code: Tauri-to-Electron Migration" below |
+| `defaultServerUrl` | Custom OpenCode server URL for the desktop app | `string` | Active — set via IPC from renderer |
+| `wslEnabled` | Whether WSL path conversion is active (Windows only) | `boolean` | Active — set via IPC from renderer |
+
+Only `defaultServerUrl` and `wslEnabled` are actively populated at runtime.
 
 There is no import/export, sync, or version control for these settings. They
 are non-portable and machine-local.
@@ -291,24 +293,31 @@ before launch.
 
 ---
 
-## Undocumented: Tauri-to-Electron Migration
+## Dead Code: Tauri-to-Electron Migration (`migrate()`)
 
-The Desktop app includes a silent migration path from the legacy Tauri-based
-build. On first launch, if `opencode.settings` does not contain a
-`tauriMigrated` flag, the app copies `.dat` files from the same Application
-Support directory (which the Tauri version also wrote to).
+The Desktop app contains a `migrate()` function in `migrate.ts` that was
+written to silently copy `.dat` files from a legacy Tauri-based build into
+the Electron app's store. However, this function is **never imported or
+invoked** — it is dead code.
 
-After migration, `tauriMigrated` is set to `true` in `opencode.settings`.
-This migration runs before any other initialization, including the embedded
-sidecar spawn. (confirmed by code ordering at `index.ts:140` before sidecar
-spawn at `index.ts:178`, but no explicit comment explains the architectural
-rationale)
+What the dead code would have done:
 
-Users who never used the Tauri build will never encounter this migration, but
-it means the Desktop app shares a data directory with the previous Tauri
-version and collides on certain file paths.
+1. Check if `opencode.settings` contains a `tauriMigrated` flag
+2. If not set, scan the Tauri Application Support directory (e.g.
+   `~/Library/Application Support/ai.opencode.desktop/`) for `.dat` files
+3. Copy each `.dat` file's contents into the corresponding `electron-store`,
+   without overwriting existing keys
+4. Set `tauriMigrated: true` to prevent re-migration
 
-(source: packages/desktop-electron/src/main/migrate.ts:9)
+The migration does not run during startup. The `initialize()` function in
+`index.ts:140-178` runs `JsonMigration.run()` — a SQLite schema migration,
+not a Tauri data migration. The `tauriMigrated` key in `opencode.settings`
+will never be set by this code path. Any mention of a Tauri migration being
+"run before sidecar spawn" is incorrect — the `index.ts:140` and `index.ts:178`
+references cited in earlier versions of this errata referred to the SQLite
+migration, not the Tauri migration.
+
+(source: packages/desktop-electron/src/main/migrate.ts:13-91 — full function; grep confirms zero import sites: `from.*migrate` and `migrate(` have no matches outside migrate.ts)
 (searched: ide.md, windows-wsl.md, troubleshooting.md — not found in any)
 
 ---
@@ -321,13 +330,14 @@ The troubleshooting docs state:
 
 This is listed only as a server URL store, but the actual schema contains three
 distinct keys: `tauriMigrated`, `defaultServerUrl`, and `wslEnabled`. Deleting
-this file will also reset the Tauri migration flag (causing re-migration) and
-the WSL setting (Windows only).
+this file will also reset the WSL setting (Windows only).
 
-Users should be aware that resetting the settings file may trigger a re-run of
-the Tauri-to-Electron migration and reset WSL path conversion preferences.
+However, the `tauriMigrated` key is **dead** — the migration function that
+reads and writes it (`migrate()` in `migrate.ts`) is never imported or called
+anywhere in the desktop-electron package. Deleting the settings file will not
+trigger a Tauri migration, because no code path invokes it.
 
-(source: packages/desktop-electron/src/main/migrate.ts:7,9)
+(source: packages/desktop-electron/src/main/migrate.ts:7,9,69 — exported but never imported; confirmed by grep: no `from.*migrate` or `migrate(` references outside migrate.ts)
 (searched: ide.md, windows-wsl.md, troubleshooting.md — found at troubleshooting.md:156-157, incomplete)
 
 ---

@@ -125,7 +125,7 @@ The docs' phrasing "Disable reading" and "Disable only" implies a single, straig
 | `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` | Yes | Yes |
 | `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS` | No | No (skills only) |
 
-Note: `OPENCODE_DISABLE_CLAUDE_CODE` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` produce identical behavior — `Flag.OPENCODE_DISABLE_CLAUDE_CODE` is defined as `OPENCODE_DISABLE_CLAUDE_CODE || truthy("OPENCODE_DISABLE_CLAUDE_CODE_PROMPT")` in flag.ts, and only `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is ever checked by the rest of the system (instruction.ts:19,29). Setting either env var has the same effect.
+Note: `OPENCODE_DISABLE_CLAUDE_CODE` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` produce identical behavior — `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is defined as `OPENCODE_DISABLE_CLAUDE_CODE || truthy("OPENCODE_DISABLE_CLAUDE_CODE_PROMPT")` in flag.ts, while `Flag.OPENCODE_DISABLE_CLAUDE_CODE` is defined as just the raw env var. Only `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is ever checked by the rest of the system (instruction.ts:19,29). Setting either env var has the same effect.
 
 Both env vars converge to identical behavior — they disable the CLAUDE.md fallback at instruction discovery time. There is no differentiation between them in practice since only `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is ever checked by the system. Both are more restrictive than the docs' "reading" description suggests.
 

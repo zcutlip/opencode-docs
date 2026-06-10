@@ -24,7 +24,7 @@ CLI flag (`--log-level`), but also works as a config option.
 Accepts: `"DEBUG"`, `"INFO"`, `"WARN"`, or `"ERROR"`.
 
 (source: packages/opencode/src/config/config.ts:103;
-searched: config.md, cli.md — only documented as CLI flag, not config option)
+searched: config.md, cli.md, troubleshooting.md — found only as CLI flag in cli.md and troubleshooting.md, not as config option)
 
 ---
 

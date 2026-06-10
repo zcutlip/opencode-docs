@@ -90,7 +90,9 @@ The official docs show `$schema` in examples (config.md:11, line 11) as part of 
 
 ## Undocumented: Config File Preference (`.jsonc` over `.json`)
 
-When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode loads **both** files and merges them, with `.jsonc` values overriding `.json` for conflicting keys. The `ConfigPaths.fileInDirectory` helper returns `[dir/name.json, dir/name.jsonc]` — `.jsonc` is loaded second and its values take precedence during merge.
+When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode loads **both** files and merges them, with `.jsonc` values overriding `.json` for conflicting keys. The project-level config loading at `config.ts:534` uses a hardcoded array `["opencode.json", "opencode.jsonc"]` — `.json` is loaded first, then `.jsonc` is loaded second and its values take precedence during merge. The same pattern is used for managed config directories at `config.ts:629`.
+
+This is **not** routed through `ConfigPaths.fileInDirectory`. That helper (which returns `[dir/name.json, dir/name.jsonc]`) is used in other contexts: TUI config loading (`tui.ts:105`), TUI migration (`tui-migrate.ts:136`), and plugin search (`plug.ts:60`, `install.ts:88`). For project-level configs, the filenames are hardcoded directly.
 
 This follows the same merge model described at config.md:31: "Configuration files are merged together, not replaced. [...] Later configs override earlier ones only for conflicting keys. Non-conflicting settings from all configs are preserved." Since `.jsonc` is loaded after `.json`, it acts as the "later" config.
 
@@ -103,7 +105,7 @@ The official docs at config.md:7 state that "OpenCode supports both JSON and JSO
 
 (searched: config.md — mentions both formats but not precedence behavior)
 
-(source: packages/opencode/src/config/paths.ts:45)
+(source: packages/opencode/src/config/config.ts:534, packages/opencode/src/config/config.ts:629)
 
 ---
 

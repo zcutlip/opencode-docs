@@ -120,6 +120,7 @@ order inside a single permission key (e.g., within `bash: { ... }`) is
 **preserved**, and `findLast` applies there.
 
 (source: packages/opencode/src/permission/index.ts:290-312)
+(searched: permissions.md, cli.md, config.md — not found in any)
 
 ---
 
@@ -160,6 +161,7 @@ This behavior affects which tools the model can see and call, making it
 user-facing, yet it is not described in the documentation.
 
 (source: packages/opencode/src/permission/index.ts:318-329)
+(searched: permissions.md, cli.md, config.md — not found in any)
 
 ---
 
@@ -231,6 +233,7 @@ agent, defaults) and omits the session layer entirely.
 (source: packages/opencode/src/session/prompt.ts:399,
 packages/opencode/src/session/llm.ts:263,
 packages/opencode/src/agent/agent.ts:113)
+(searched: permissions.md, cli.md, config.md — not found in any)
 
 ---
 
