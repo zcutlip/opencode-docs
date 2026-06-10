@@ -9,10 +9,12 @@ locking), and a few inaccuracies in the theme hierarchy description.
 
 ## Corrections: Built-in Theme Coverage
 
-The official docs table lists only 10 built-in themes, with the note "And
-more, we are constantly adding new themes." In reality, there are **33
-built-in TUI themes** embedded in the binary. The documented 10 represent
-less than a third of the actual built-in set.
+The official docs table lists 11 entries total. Excluding `system` (a
+dynamically generated theme, not a built-in named theme), the count of
+built-in named themes is 10. The table also includes the note "And more, we
+are constantly adding new themes." In reality, there are **33 built-in TUI
+themes** embedded in the binary. The documented 10 represent less than a
+third of the actual built-in set.
 
 **The following 22 built-in TUI themes are present in the source but absent
 from the docs table:**
@@ -43,7 +45,7 @@ from the docs table:**
 | `zenburn` | `packages/opencode/src/cli/cmd/tui/context/theme.tsx:37` |
 
 All 33 themes are imported and registered in `DEFAULT_THEMES` starting at line
-88 of `theme.tsx`. The home screen tip (`tips-view.tsx:5`) correctly reports
+88 of `theme.tsx`. The home screen tip (`tips-view.tsx:4`) correctly reports
 the count as `Object.keys(DEFAULT_THEMES).length`.
 
 ### Default theme omitted from table
@@ -71,11 +73,12 @@ the TUI theme system:
 | `OC-2` | `packages/ui/src/theme/themes/oc-2.json` |
 | `One Dark Pro` | `packages/ui/src/theme/themes/onedarkpro.json` |
 
-Desktop themes are accessed through the desktop UI settings panel, not through
-`tui.json` or the `/theme` command. They use a similar JSON format but are
+Desktop themes are presumably accessed through the desktop UI settings panel,
+not through `tui.json` or the `/theme` command — but this is unverified
+against the desktop app source code. They use a similar JSON format but are
 bundled at build time. The `.opencode/themes/` directory mechanism (verified
-against the TUI source) may not apply to desktop themes — this has not been
-verified against the desktop app source code.
+against the TUI source) may not apply to desktop themes — this has also not
+been verified against the desktop app source code.
 
 (source: packages/ui/src/theme/themes/*.json)
 
@@ -329,10 +332,12 @@ No TUI themes are classified as light-only; all others are unclassified.
 `hasDark: true, hasLight: true`, supporting both mode classifications.
 
 This classification likely controls theme filtering or default mode selection
-in the UI (e.g., which themes appear in dark vs light mode listings), but it is
-not exposed to users or documented. The theme system's `mode` state (line 126)
-tracks the current mode as `"dark"` or `"light"`, and theme colors are resolved
-against the active mode regardless of these flags.
+in the UI (e.g., which themes appear in dark vs light mode listings) —
+**(speculative: the discovery JSON records flag values but no source code
+explains their consumption)**. It is not exposed to users or documented. The
+theme system's `mode` state (line 126) tracks the current mode as `"dark"` or
+`"light"`, and theme colors are resolved against the active mode regardless of
+these flags.
 
 (source: /tmp/opencode-discovery/themes.json - `hasDark`/`hasLight` per theme)
 (searched: themes.md — not found in any)
@@ -365,7 +370,7 @@ The system theme's background is set to **transparent** (alpha=0) to
 preserve terminal transparency:
 
 ```typescript
-background: transparent,  // RGBA(0,0,0,0) - line 573
+background: transparent,  // RGBA(bg.r, bg.g, bg.b, 0) - preserves terminal background color with alpha=0
 ```
 
 (source: packages/opencode/src/cli/cmd/tui/context/theme.tsx:352-376, 516-625)
@@ -389,11 +394,11 @@ resolves ANSI color codes in three tiers:
 
 ---
 
-## Undocumented Feature: `none` and `transparent` Color Values
+## Undocumented Feature: `transparent` Color Value Alias
 
-The docs document `"none"` as a special value to inherit terminal defaults.
-The source additionally supports `"transparent"` as an alias — both resolve
-to `RGBA(0,0,0,0)` on line 203:
+The docs document `"none"` as a special value to inherit terminal defaults
+(see `docs/themes.md:117`). The source additionally supports `"transparent"`
+as an alias — both resolve to `RGBA(0,0,0,0)` on line 203:
 
 ```typescript
 if (c === "transparent" || c === "none") return RGBA.fromInts(0, 0, 0, 0)
@@ -402,6 +407,7 @@ if (c === "transparent" || c === "none") return RGBA.fromInts(0, 0, 0, 0)
 The `system` theme uses `"transparent"` for its background, while user-
 created themes can use either `"none"` or `"transparent"`.
 
+(searched: themes.md — `"none"` documented at line 117, `"transparent"` not found)
 (source: packages/opencode/src/cli/cmd/tui/context/theme.tsx:203)
 
 ---

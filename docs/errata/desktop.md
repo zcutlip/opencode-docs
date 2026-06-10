@@ -221,7 +221,9 @@ Key architectural details not documented elsewhere:
 1. **Sidecar is always running**: Even when the user configures a
    `defaultServerUrl` to connect to a remote server, the sidecar server
    continues running in the background. It is only terminated when the app
-   quits.
+   quits. *(inferred from unconditional `spawnLocalServer()` call in
+   `initialize()` — no explicit comment or code branch confirms this
+   intent)*
 2. **Server lifecycle**: The sidecar is spawned during app initialization
    and killed on `app.quit()`. It is not restartable independently — if the
    sidecar crashes, the entire Desktop app must be restarted.
@@ -238,7 +240,7 @@ But do not explain that the sidecar persists even when connected to an external
 server URL, which can cause confusion when users expect the local server to
 stop after configuring a remote connection.
 
-(source: packages/desktop-electron/src/main/ipc.ts:22)
+(source: packages/desktop-electron/src/main/index.ts:145-178, packages/desktop-electron/src/main/server.ts)
 (searched: ide.md, windows-wsl.md, troubleshooting.md — found brief mention at troubleshooting.md:37, without architecture details)
 
 ---
@@ -256,7 +258,7 @@ loads the matching translations.
 This is a renderer-level feature — it affects the desktop app's own UI elements,
 not the TUI or CLI interfaces which are separately localized.
 
-(source: packages/desktop-electron/src/renderer/index.tsx:9)
+(source: src/renderer/i18n/)
 (searched: ide.md, windows-wsl.md, troubleshooting.md, config.md — not found in any)
 
 ---
@@ -274,8 +276,8 @@ environment variables:
 
 The `OC_ALLOW_WAYLAND` flag is real and affects the Electron GPU backend. However,
 the `getDisplayBackend` and `setDisplayBackend` IPC handlers — which the renderer
-may call to query or switch the display backend — are **no-op stubs** that were
-intended for Linux Wayland/X11 runtime switching but were never implemented.
+may call to query or switch the display backend — are **no-op stubs** (purpose
+inferred from context — no source comments explain intent).
 
 - `getDisplayBackend` always returns `null`
 - `setDisplayBackend` ignores all writes
@@ -298,7 +300,9 @@ Support directory (which the Tauri version also wrote to).
 
 After migration, `tauriMigrated` is set to `true` in `opencode.settings`.
 This migration runs before any other initialization, including the embedded
-sidecar spawn.
+sidecar spawn. (confirmed by code ordering at `index.ts:140` before sidecar
+spawn at `index.ts:178`, but no explicit comment explains the architectural
+rationale)
 
 Users who never used the Tauri build will never encounter this migration, but
 it means the Desktop app shares a data directory with the previous Tauri

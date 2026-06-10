@@ -123,7 +123,8 @@ To enable it, assign a keybind in `tui.json`:
 
 ## Undocumented Environment Variables
 
-Three environment variables affect TUI behavior and are not documented anywhere
+Three environment variables affect TUI behavior and are listed in `cli.md` with
+one-line table entries, but are not documented with behavioral detail anywhere
 in the official docs.
 
 ### `OPENCODE_DISABLE_MOUSE`
@@ -176,7 +177,7 @@ This flag also affects how `Ctrl+C` behaves while a selection is active:
 `packages/opencode/src/cli/cmd/tui/ui/dialog.tsx:165-173`,
 `packages/opencode/src/flag/flag.ts:65-66`)
 
-(searched: tui.md, keybinds.md, config.md — none of these env vars found)
+(searched: tui.md, keybinds.md, config.md, cli.md — none of these env vars found; needs re-verification against cli.md)
 
 ---
 
@@ -199,7 +200,7 @@ an environment variable.
 
 (source: `packages/opencode/src/cli/cmd/tui/app.tsx:300-326`)
 
-(searched: tui.md, keybinds.md, config.md — not found in any)
+(searched: tui.md, keybinds.md, config.md, cli.md — not found in any; needs re-verification against cli.md)
 
 ---
 

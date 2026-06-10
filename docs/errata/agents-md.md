@@ -159,11 +159,11 @@ The instruction file discovery system uses two different matching strategies dep
 
 | Source | Strategy | Behavior |
 |--------|----------|----------|
-| Project-level FILES (`AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`) | First-match-wins | Walks up from CWD to worktree root; breaks after finding the **first** file in order |
+| Project-level FILES (`AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`) | Type-first, all-ancestors | Checks file types in priority order (AGENTS.md > CLAUDE.md > CONTEXT.md); for the winning type, **collects ALL ancestor-level matches** via `findUp()` |
 | Global files (`OPENCODE_CONFIG_DIR`, `~/.config/opencode/`, `~/.claude/`) | First-match-wins | Checks paths in order; breaks after finding the **first existing** file |
 | `config.instructions` array | All-matches | Collects **every** matching file from all ancestor directories via `globUp` |
 
-For the project-level search, this means only **one** instruction file is used — the closest one found walking up from the current directory. Even if multiple `AGENTS.md` files exist in different parent directories, only the first match is included.
+For the project-level search, the first-match-wins logic applies to **file type selection**, not to ancestor depth. The system checks types in order: `AGENTS.md` first, then `CLAUDE.md`, then `CONTEXT.md`. Once a type wins, `findUp()` collects **every** match at all ancestor levels. So if an `AGENTS.md` exists in both `/project/` and `/project/subdir/`, both are loaded — not just the closest one.
 
 For global files, the actual precedence order is:
 1. `OPENCODE_CONFIG_DIR/AGENTS.md` (if `OPENCODE_CONFIG_DIR` is set)

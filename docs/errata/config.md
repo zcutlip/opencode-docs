@@ -116,6 +116,10 @@ directory and a preview is returned to the model instead.
 
 These settings affect all tools (`bash`, `read`, `grep`, etc.) and help manage
 token usage by preventing excessively large outputs from filling the context.
+(Inference from truncation service being applied generically at the tool
+execution layer in `tool.ts:114` and `registry.ts:149`; the schema annotation at
+`config.ts:214-215` only says "Thresholds for truncating tool output" without
+specifying scope.)
 
 (source: packages/opencode/src/config/config.ts:204-216;
 packages/opencode/src/tool/truncate.ts:16-17,81-82;
@@ -179,7 +183,7 @@ sub-options. The following fields are defined in the config schema:
 
 | Key | Type | Description |
 |-----|------|-------------|
-| `disable_paste_summary` | boolean | Skip the summary after pasting content |
+| `disable_paste_summary` | boolean | Skip the summary after pasting content (inferred from field name — schema lacks explicit annotation) |
 | `batch_tool` | boolean | Enable the batch tool for operating on multiple files |
 | `openTelemetry` | boolean | Enable OpenTelemetry spans for AI SDK calls (uses `experimental_telemetry` flag) |
 | `primary_tools` | string[] | List of tool names that should only be available to primary agents, not subagents |
@@ -213,21 +217,23 @@ useful when a provider returns many models and you only want a subset.
   "$schema": "https://opencode.ai/config.json",
   "provider": {
     "openai": {
-      "whitelist": ["gpt-4*", "gpt-3.5*"],
-      "blacklist": ["gpt-4-realtime*"]
+      "whitelist": ["gpt-4-turbo", "gpt-3.5-turbo"],
+      "blacklist": ["gpt-4-realtime-preview"]
     }
   }
 }
 ```
 
-- `whitelist` — Only models matching these patterns are shown (allowlist).
-- `blacklist` — Models matching these patterns are hidden (denylist).
+- `whitelist` — Only models with these exact IDs are shown (allowlist).
+- `blacklist` — Models with these exact IDs are hidden (denylist).
 
-Patterns use glob-style matching. When both are set, `blacklist` takes
-precedence (models matching the blacklist are excluded even if they match the
-whitelist).
+Each entry must be the complete model ID — matching is done by exact string
+comparison (`Array.includes()`), not by glob or pattern matching. An entry of
+`"gpt-4*"` would match only a model whose literal ID is `"gpt-4*"`, not
+`"gpt-4-turbo"`. When both are set, `blacklist` takes precedence (models in
+the blacklist are excluded even if they match the whitelist).
 
-(source: packages/opencode/src/config/provider.ts:77-78;
+(source: packages/opencode/src/provider/provider.ts:1349-1350;
 searched: config.md, providers.md — not found in any)
 
 ---

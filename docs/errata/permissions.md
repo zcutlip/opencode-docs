@@ -39,7 +39,8 @@ packages/opencode/src/agent/agent.ts:153)
 
 The `list` permission key is defined in the config schema as a `Rule`-typed key
 (supporting per-pattern granular rules), and is used by the built-in `explore`
-subagent to allow file/directory listing operations:
+subagent — presumably for file/directory listing operations (purpose inferred
+from key name — no source comment or discovery JSON entry confirms):
 
 ```json title="(semantic equivalent)"
 {
@@ -222,7 +223,7 @@ Session permissions are merged last via `Permission.merge(agent.permission,
 session.permission)`, giving them the highest precedence due to `findLast()`
 evaluation. This means session-level rules can override both agent and global
 config rules. This mechanism is used internally when launching subagents, and
-is also how the `--dangerously-skip-permissions` CLI flag works.
+is also how `opencode run` (non-interactive) sessions work — they inject session-level deny rules for `question`, `plan_enter`, and `plan_exit`. The `--dangerously-skip-permissions` flag is a separate mechanism that auto-approves permission requests rather than injecting deny rules (see below).
 
 The documentation at `permissions.md` only describes three layers (global,
 agent, defaults) and omits the session layer entirely.
@@ -324,21 +325,37 @@ Official docs state in `permissions.md:180`:
 
 The full merge order (highest to lowest precedence) is:
 
-| Precedence | Layer           | Overrides          | Source                        |
-|------------|-----------------|--------------------|-------------------------------|
-| 1 (highest)| Session rules   | Agent, global,     | `session/prompt.ts:399`       |
-|            |                 | defaults           |                               |
-| 2          | Agent config    | Global, defaults   | `agent/agent.ts:113`          |
-| 3          | User config     | Defaults           | `agent/agent.ts:119`          |
-| 4 (lowest) | Built-in        | —                  | `agent/agent.ts:87-104`       |
-|            | defaults        |                    |                               |
+| Precedence | Layer                     | Overrides                  | Source                        |
+|------------|---------------------------|----------------------------|-------------------------------|
+| 1 (highest)| Session rules             | Agent-specific, global,    | `session/prompt.ts:399`       |
+|            |                           | defaults                   |                               |
+| 2          | Agent-specific config     | Global, defaults           | `agent/agent.ts:262`          |
+|            | (user `agent.*.permission`) |                            |                               |
+| 3          | User global config        | Builtin agent overrides,   | `agent/agent.ts:113`          |
+|            | (`cfg.permission`)        | defaults                   |                               |
+| 4          | Builtin agent overrides   | Defaults                   | `agent/agent.ts:113`          |
+|            | (hardcoded)               |                            |                               |
+| 5 (lowest) | Built-in defaults         | —                          | `agent/agent.ts:87-104`       |
 
-The session layer is omitted from documentation. This is particularly relevant
-for understanding how `opencode run --dangerously-skip-permissions` works — it
-injects session-level deny rules for `question`, `plan_enter`, and `plan_exit`.
+Rows 2-4 are the nuanced breakdown of what gets collapsed into "agent config"
+in the simplified two-tier docs description. Key detail: for built-in agents,
+user global config (`cfg.permission`) has **higher** precedence than hardcoded
+builtin agent overrides (row 4), because `user` is passed last in `merge()`.
+But user-specified agent-specific overrides (`cfg.agent.build.permission`) are
+merged on top at line 262, making them highest among the config layers.
+
+The session layer is omitted from documentation entirely. This is particularly
+relevant for understanding how `opencode run` (non-interactive) sessions work
+— they inject session-level deny rules for `question`, `plan_enter`, and
+`plan_exit` to prevent interactive tool calls during non-interactive runs.
+The `--dangerously-skip-permissions` flag is a **separate mechanism**: it
+auto-approves permission requests in the event handler rather than injecting
+deny rules. The official docs at `cli.md:347` describe it as "Auto-approve
+permissions that are not explicitly denied (dangerous!)."
 
 (source: packages/opencode/src/session/prompt.ts:399,
-packages/opencode/src/agent/agent.ts:113)
+packages/opencode/src/agent/agent.ts:113,
+packages/opencode/src/agent/agent.ts:262)
 
 ---
 

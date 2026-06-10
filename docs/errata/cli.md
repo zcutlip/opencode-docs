@@ -311,8 +311,10 @@ The `opencode debug` command tree includes subcommands that are not documented i
 Test an agent tool invocation with given parameters.
 
 ```bash
-opencode debug agent --tool read --params '{"filePath":"src/index.ts"}'
+opencode debug agent <name> --tool read --params '{"filePath":"src/index.ts"}'
 ```
+
+`<name>` is the name of the agent to debug.
 
 | Flag     | Type   | Description |
 | -------- | ------ | ----------- |
@@ -321,19 +323,23 @@ opencode debug agent --tool read --params '{"filePath":"src/index.ts"}'
 
 (source: packages/opencode/src/cli/cmd/debug/agent.ts:27)
 
-### `opencode debug ripgrep`
+### `opencode debug rg <subcommand>`
 
-Debug ripgrep text search with custom query, glob, and limit.
+Debug ripgrep text search with subcommands: `tree`, `files`, `search`.
 
 ```bash
-opencode debug ripgrep --query "function" --glob "*.ts" --limit 10
+opencode debug rg files --query "function" --glob "*.ts" --limit 10
+opencode debug rg search --query "pattern" --glob "*.ts"
+opencode debug rg tree --glob "*.ts"
 ```
 
-| Flag    | Type   | Description |
-| ------- | ------ | ----------- |
-| `--query` | string | Search pattern |
-| `--glob` | string | File glob pattern |
-| `--limit` | number | Max results |
+Flags belong to subcommands, not the parent `rg` command. Common flags include:
+
+| Flag      | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `--query` | string | Search pattern       |
+| `--glob`  | string | File glob pattern    |
+| `--limit` | number | Max results          |
 
 (source: packages/opencode/src/cli/cmd/debug/ripgrep.ts:38-48)
 
