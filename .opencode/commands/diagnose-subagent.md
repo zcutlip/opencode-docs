@@ -4,7 +4,7 @@ description: Diagnose subagent issues using session analysis tools
 
 ## Problem Description
 
-$*
+$ARGUMENTS
 
 ## Steps
 
