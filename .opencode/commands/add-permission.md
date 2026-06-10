@@ -4,7 +4,7 @@ description: Add a permission rule to the project's opencode.json
 
 ## Permission Request
 
-$*
+$ARGUMENTS
 
 ## Steps
 
