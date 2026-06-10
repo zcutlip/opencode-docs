@@ -25,7 +25,8 @@
   },
   "agent": {
     "errata-verifier": {
-      "model": "opencode/deepseek-v4-flash-free",
+      "model": "opencode/deepseek-v4-flash",
+      // "model": "opencode/deepseek-v4-flash-free",
       "permission": {
         "read": {
           "*.md": "allow",
@@ -47,7 +48,8 @@
       },
     },
     "errata-writer": {
-      "model": "opencode/deepseek-v4-flash-free",
+      // "model": "opencode/deepseek-v4-flash-free",
+      "model": "opencode/deepseek-v4-flash",
       "permission": {
         "read": {
           "*.md": "allow",
