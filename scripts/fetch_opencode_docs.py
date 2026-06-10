@@ -3,26 +3,26 @@
 OpenCode documentation fetcher.
 """
 
-import requests
-import time
-from pathlib import Path
-from typing import List, Tuple, Set, Optional
-import logging
-from datetime import datetime
-import sys
-import xml.etree.ElementTree as ET
-from urllib.parse import urlparse
-import json
 import hashlib
+import json
+import logging
 import os
-import re
 import random
+import re
+import sys
+import time
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
 
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S'
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
 
@@ -37,10 +37,10 @@ MANIFEST_FILE = "docs_manifest.json"
 
 # Headers to bypass caching and identify the script
 HEADERS = {
-    'User-Agent': 'OpenCode-Docs-Fetcher/1.0',
-    'Cache-Control': 'no-cache, no-store, must-revalidate',
-    'Pragma': 'no-cache',
-    'Expires': '0'
+    "User-Agent": "OpenCode-Docs-Fetcher/1.0",
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
 }
 
 # Retry configuration
@@ -71,30 +71,34 @@ def save_manifest(docs_dir: Path, manifest: dict) -> None:
     manifest["last_updated"] = datetime.now().isoformat()
 
     # Get GitHub repository from environment or use default
-    github_repo = os.environ.get('GITHUB_REPOSITORY', 'zcutlip/opencode-docs')
-    github_ref = os.environ.get('GITHUB_REF_NAME', 'main')
+    github_repo = os.environ.get("GITHUB_REPOSITORY", "zcutlip/opencode-docs")
+    github_ref = os.environ.get("GITHUB_REF_NAME", "main")
 
     # Validate repository name format (owner/repo)
-    if not re.match(r'^[\w.-]+/[\w.-]+$', github_repo):
+    if not re.match(r"^[\w.-]+/[\w.-]+$", github_repo):
         logger.warning(f"Invalid repository format: {github_repo}, using default")
-        github_repo = 'zcutlip/opencode-docs'
+        github_repo = "zcutlip/opencode-docs"
 
     # Validate branch/ref name
-    if not re.match(r'^[\w.-]+$', github_ref):
+    if not re.match(r"^[\w.-]+$", github_ref):
         logger.warning(f"Invalid ref format: {github_ref}, using default")
-        github_ref = 'main'
+        github_ref = "main"
 
-    manifest["base_url"] = f"https://codeberg.org/{github_repo}/raw/branch/{github_ref}/docs/"
+    manifest["base_url"] = (
+        f"https://codeberg.org/{github_repo}/raw/branch/{github_ref}/docs/"
+    )
     manifest["github_repository"] = github_repo
     manifest["github_ref"] = github_ref
-    manifest["description"] = "OpenCode documentation manifest. Keys are filenames, append to base_url for full URL."
+    manifest["description"] = (
+        "OpenCode documentation manifest. Keys are filenames, append to base_url for full URL."
+    )
     manifest_path.write_text(json.dumps(manifest, indent=2))
 
 
 def url_to_safe_filename(url_path: str) -> str:
     """Convert a URL path to a safe filename that preserves hierarchy only when needed."""
     # Remove known prefix patterns
-    for prefix in ['/docs/']:
+    for prefix in ["/docs/"]:
         if prefix in url_path:
             path = url_path.split(prefix)[-1]
             break
@@ -102,18 +106,18 @@ def url_to_safe_filename(url_path: str) -> str:
         path = url_path
 
     # If no subdirectories, just use the filename
-    if '/' not in path:
-        return path + '.md' if not path.endswith('.md') else path
+    if "/" not in path:
+        return path + ".md" if not path.endswith(".md") else path
 
     # For subdirectories, replace slashes with double underscores
     # e.g., "advanced/setup" becomes "advanced__setup.md"
-    safe_name = path.replace('/', '__')
-    if not safe_name.endswith('.md'):
-        safe_name += '.md'
+    safe_name = path.replace("/", "__")
+    if not safe_name.endswith(".md"):
+        safe_name += ".md"
     return safe_name
 
 
-def discover_sitemap_and_base_url(session: requests.Session) -> Tuple[str, str]:
+def discover_sitemap_and_base_url(session: requests.Session) -> tuple[str, str]:
     """
     Discover the sitemap URL and extract the base URL from it.
 
@@ -129,25 +133,29 @@ def discover_sitemap_and_base_url(session: requests.Session) -> Tuple[str, str]:
                 # Parse XML safely to prevent XXE attacks
                 try:
                     # Try with security parameters (Python 3.8+)
-                    parser = ET.XMLParser(forbid_dtd=True, forbid_entities=True, forbid_external=True)
+                    parser = ET.XMLParser(
+                        forbid_dtd=True, forbid_entities=True, forbid_external=True
+                    )
                     root = ET.fromstring(response.content, parser=parser)
                 except TypeError:
                     # Fallback for older Python versions
-                    logger.warning("XMLParser security parameters not available, using default parser")
+                    logger.warning(
+                        "XMLParser security parameters not available, using default parser"
+                    )
                     root = ET.fromstring(response.content)
 
                 # Try with namespace first
-                namespace = {'ns': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+                namespace = {"ns": "http://www.sitemaps.org/schemas/sitemap/0.9"}
                 first_url = None
-                for url_elem in root.findall('.//ns:url', namespace):
-                    loc_elem = url_elem.find('ns:loc', namespace)
+                for url_elem in root.findall(".//ns:url", namespace):
+                    loc_elem = url_elem.find("ns:loc", namespace)
                     if loc_elem is not None and loc_elem.text:
                         first_url = loc_elem.text
                         break
 
                 # If no URLs found, try without namespace
                 if not first_url:
-                    for loc_elem in root.findall('.//loc'):
+                    for loc_elem in root.findall(".//loc"):
                         if loc_elem.text:
                             first_url = loc_elem.text
                             break
@@ -164,7 +172,7 @@ def discover_sitemap_and_base_url(session: requests.Session) -> Tuple[str, str]:
     raise Exception("Could not find a valid sitemap")
 
 
-def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> List[str]:
+def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> list[str]:
     """
     Dynamically discover all OpenCode documentation pages from the sitemap.
     Filters to English docs only, excluding language-prefixed paths.
@@ -178,26 +186,30 @@ def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> List
         # Parse XML sitemap safely
         try:
             # Try with security parameters (Python 3.8+)
-            parser = ET.XMLParser(forbid_dtd=True, forbid_entities=True, forbid_external=True)
+            parser = ET.XMLParser(
+                forbid_dtd=True, forbid_entities=True, forbid_external=True
+            )
             root = ET.fromstring(response.content, parser=parser)
         except TypeError:
             # Fallback for older Python versions
-            logger.warning("XMLParser security parameters not available, using default parser")
+            logger.warning(
+                "XMLParser security parameters not available, using default parser"
+            )
             root = ET.fromstring(response.content)
 
         # Extract all URLs from sitemap
         urls = []
 
         # Try with namespace first
-        namespace = {'ns': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
-        for url_elem in root.findall('.//ns:url', namespace):
-            loc_elem = url_elem.find('ns:loc', namespace)
+        namespace = {"ns": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        for url_elem in root.findall(".//ns:url", namespace):
+            loc_elem = url_elem.find("ns:loc", namespace)
             if loc_elem is not None and loc_elem.text:
                 urls.append(loc_elem.text)
 
         # If no URLs found, try without namespace
         if not urls:
-            for loc_elem in root.findall('.//loc'):
+            for loc_elem in root.findall(".//loc"):
                 if loc_elem.text:
                     urls.append(loc_elem.text)
 
@@ -208,22 +220,22 @@ def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> List
 
         # Language prefixes to exclude
         lang_prefixes = [
-            '/docs/zh-cn/',
-            '/docs/zh-tw/',
-            '/docs/ko/',
-            '/docs/de/',
-            '/docs/es/',
-            '/docs/fr/',
-            '/docs/it/',
-            '/docs/da/',
-            '/docs/ja/',
-            '/docs/pl/',
-            '/docs/ru/',
-            '/docs/ar/',
-            '/docs/nb/',
-            '/docs/pt-br/',
-            '/docs/th/',
-            '/docs/tr/',
+            "/docs/zh-cn/",
+            "/docs/zh-tw/",
+            "/docs/ko/",
+            "/docs/de/",
+            "/docs/es/",
+            "/docs/fr/",
+            "/docs/it/",
+            "/docs/da/",
+            "/docs/ja/",
+            "/docs/pl/",
+            "/docs/ru/",
+            "/docs/ar/",
+            "/docs/nb/",
+            "/docs/pt-br/",
+            "/docs/th/",
+            "/docs/tr/",
         ]
 
         for url in urls:
@@ -231,11 +243,11 @@ def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> List
             path = parsed.path
 
             # Must start with /docs/
-            if not path.startswith('/docs/'):
+            if not path.startswith("/docs/"):
                 continue
 
             # Skip the root docs page (no slug after /docs/)
-            if path == '/docs' or path == '/docs/':
+            if path == "/docs" or path == "/docs/":
                 continue
 
             # Skip language-prefixed paths
@@ -243,11 +255,11 @@ def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> List
                 continue
 
             # Remove trailing slash
-            if path.endswith('/'):
+            if path.endswith("/"):
                 path = path[:-1]
 
             # Remove any file extension
-            if path.endswith('.html'):
+            if path.endswith(".html"):
                 path = path[:-5]
 
             opencode_pages.append(path)
@@ -307,7 +319,7 @@ def validate_markdown_content(content: str, filename: str) -> None:
     Raises ValueError if validation fails.
     """
     # Check for HTML content
-    if not content or content.startswith('<!DOCTYPE') or '<html' in content[:100]:
+    if not content or content.startswith("<!DOCTYPE") or "<html" in content[:100]:
         raise ValueError("Received HTML instead of markdown")
 
     # Check minimum length
@@ -315,19 +327,19 @@ def validate_markdown_content(content: str, filename: str) -> None:
         raise ValueError(f"Content too short ({len(content)} bytes)")
 
     # Check for common markdown elements
-    lines = content.split('\n')
+    lines = content.split("\n")
     markdown_indicators = [
-        '# ',      # Headers
-        '## ',
-        '### ',
-        '```',     # Code blocks
-        '- ',      # Lists
-        '* ',
-        '1. ',
-        '[',       # Links
-        '**',      # Bold
-        '_',       # Italic
-        '> ',      # Quotes
+        "# ",  # Headers
+        "## ",
+        "### ",
+        "```",  # Code blocks
+        "- ",  # Lists
+        "* ",
+        "1. ",
+        "[",  # Links
+        "**",  # Bold
+        "_",  # Italic
+        "> ",  # Quotes
     ]
 
     # Count markdown indicators
@@ -340,18 +352,32 @@ def validate_markdown_content(content: str, filename: str) -> None:
 
     # Require at least some markdown formatting
     if indicator_count < 3:
-        raise ValueError(f"Content doesn't appear to be markdown (only {indicator_count} markdown indicators found)")
+        raise ValueError(
+            f"Content doesn't appear to be markdown (only {indicator_count} markdown indicators found)"
+        )
 
     # Check for common documentation patterns
-    doc_patterns = ['installation', 'usage', 'example', 'api', 'configuration', 'opencode', 'code']
+    doc_patterns = [
+        "installation",
+        "usage",
+        "example",
+        "api",
+        "configuration",
+        "opencode",
+        "code",
+    ]
     content_lower = content.lower()
     pattern_found = any(pattern in content_lower for pattern in doc_patterns)
 
     if not pattern_found:
-        logger.warning(f"Content for {filename} doesn't contain expected documentation patterns")
+        logger.warning(
+            f"Content for {filename} doesn't contain expected documentation patterns"
+        )
 
 
-def fetch_markdown_content(path: str, session: requests.Session, base_url: str) -> Tuple[str, str]:
+def fetch_markdown_content(
+    path: str, session: requests.Session, base_url: str
+) -> tuple[str, str]:
     """
     Fetch markdown content with better error handling and validation.
     """
@@ -362,11 +388,13 @@ def fetch_markdown_content(path: str, session: requests.Session, base_url: str) 
 
     for attempt in range(MAX_RETRIES):
         try:
-            response = session.get(markdown_url, headers=HEADERS, timeout=30, allow_redirects=True)
+            response = session.get(
+                markdown_url, headers=HEADERS, timeout=30, allow_redirects=True
+            )
 
             # Handle specific HTTP errors
             if response.status_code == 429:  # Rate limited
-                wait_time = int(response.headers.get('Retry-After', 60))
+                wait_time = int(response.headers.get("Retry-After", 60))
                 logger.warning(f"Rate limited. Waiting {wait_time} seconds...")
                 time.sleep(wait_time)
                 continue
@@ -377,20 +405,26 @@ def fetch_markdown_content(path: str, session: requests.Session, base_url: str) 
             content = response.text
             validate_markdown_content(content, filename)
 
-            logger.info(f"Successfully fetched and validated {filename} ({len(content)} bytes)")
+            logger.info(
+                f"Successfully fetched and validated {filename} ({len(content)} bytes)"
+            )
             return filename, content
 
         except requests.exceptions.RequestException as e:
-            logger.warning(f"Attempt {attempt + 1}/{MAX_RETRIES} failed for {filename}: {e}")
+            logger.warning(
+                f"Attempt {attempt + 1}/{MAX_RETRIES} failed for {filename}: {e}"
+            )
             if attempt < MAX_RETRIES - 1:
                 # Exponential backoff with jitter
-                delay = min(RETRY_DELAY * (2 ** attempt), MAX_RETRY_DELAY)
+                delay = min(RETRY_DELAY * (2**attempt), MAX_RETRY_DELAY)
                 # Add jitter to prevent thundering herd
                 jittered_delay = delay * random.uniform(0.5, 1.0)
                 logger.info(f"Retrying in {jittered_delay:.1f} seconds...")
                 time.sleep(jittered_delay)
             else:
-                raise Exception(f"Failed to fetch {filename} after {MAX_RETRIES} attempts: {e}")
+                raise Exception(
+                    f"Failed to fetch {filename} after {MAX_RETRIES} attempts: {e}"
+                )
 
         except ValueError as e:
             logger.error(f"Content validation failed for {filename}: {e}")
@@ -399,7 +433,7 @@ def fetch_markdown_content(path: str, session: requests.Session, base_url: str) 
 
 def content_has_changed(content: str, old_hash: str) -> bool:
     """Check if content has changed based on hash."""
-    new_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
+    new_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
     return new_hash != old_hash
 
 
@@ -408,8 +442,8 @@ def save_markdown_file(docs_dir: Path, filename: str, content: str) -> str:
     file_path = docs_dir / filename
 
     try:
-        file_path.write_text(content, encoding='utf-8')
-        content_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
+        file_path.write_text(content, encoding="utf-8")
+        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
         logger.info(f"Saved: {filename}")
         return content_hash
     except Exception as e:
@@ -417,7 +451,7 @@ def save_markdown_file(docs_dir: Path, filename: str, content: str) -> str:
         raise
 
 
-def cleanup_old_files(docs_dir: Path, current_files: Set[str], manifest: dict) -> None:
+def cleanup_old_files(docs_dir: Path, current_files: set[str], manifest: dict) -> None:
     """
     Remove only files that were previously fetched but no longer exist.
     Preserves manually added files.
@@ -441,11 +475,11 @@ def main():
     logger.info("Starting OpenCode documentation fetch...")
 
     # Log configuration
-    github_repo = os.environ.get('GITHUB_REPOSITORY', 'zcutlip/opencode-docs')
+    github_repo = os.environ.get("GITHUB_REPOSITORY", "zcutlip/opencode-docs")
     logger.info(f"Repository: {github_repo}")
 
     # Create docs directory at repository root
-    docs_dir = Path(__file__).parent.parent / 'docs'
+    docs_dir = Path(__file__).parent.parent / "docs"
     docs_dir.mkdir(exist_ok=True)
     logger.info(f"Output directory: {docs_dir}")
 
@@ -536,13 +570,15 @@ def main():
                     content_hash = old_hash
                     logger.info(f"Unchanged: {filename}")
                     # Keep existing timestamp for unchanged files
-                    last_updated = old_entry.get("last_updated", datetime.now().isoformat())
+                    last_updated = old_entry.get(
+                        "last_updated", datetime.now().isoformat()
+                    )
 
                 new_manifest["files"][filename] = {
                     "original_url": f"{base_url}{page_path}",
                     "original_md_url": f"{base_url}{page_path}.md",
                     "hash": content_hash,
-                    "last_updated": last_updated
+                    "last_updated": last_updated,
                 }
 
                 fetched_files.add(filename)
@@ -571,7 +607,7 @@ def main():
         "sitemap_url": sitemap_url,
         "base_url": base_url,
         "total_files": len(fetched_files),
-        "fetch_tool_version": "1.0"
+        "fetch_tool_version": "1.0",
     }
 
     # Save new manifest
@@ -579,7 +615,7 @@ def main():
 
     # Summary
     duration = datetime.now() - start_time
-    logger.info("\n" + "="*50)
+    logger.info("\n" + "=" * 50)
     logger.info(f"Fetch completed in {duration}")
     logger.info(f"Discovered pages: {len(documentation_pages)}")
     logger.info(f"Successful: {successful}/{len(documentation_pages)}")

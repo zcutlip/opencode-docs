@@ -11,14 +11,15 @@ echo ""
 # Find all installations from configs
 find_all_installations() {
     local paths=()
-    
+	local path
+
     # From command file
     if [[ -f ~/.config/opencode/commands/docs.md ]]; then
         while IFS= read -r line; do
             if [[ "$line" =~ Execute:.*opencode-docs ]]; then
-                local path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
+                path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
                 path="${path/#\~/$HOME}"
-                
+
                 # Get directory part
                 if [[ -d "$path" ]]; then
                     paths+=("$path")
@@ -28,7 +29,7 @@ find_all_installations() {
             fi
         done < ~/.config/opencode/commands/docs.md
     fi
-    
+
     # Deduplicate - handle empty array case
     if [[ ${#paths[@]} -gt 0 ]]; then
         printf '%s\n' "${paths[@]}" | sort -u
@@ -76,12 +77,12 @@ if [[ ${#installations[@]} -gt 0 ]]; then
         if [[ ! -d "$path" ]]; then
             continue
         fi
-        
+
         if [[ -d "$path/.git" ]]; then
             # Save current directory
-            local current_dir=$(pwd)
+            current_dir=$(pwd)
             cd "$path"
-            
+
             if [[ -z "$(git status --porcelain 2>/dev/null)" ]]; then
                 cd "$current_dir"
                 rm -rf "$path"

@@ -15,7 +15,7 @@ Documenation layout
 
 ## Recurring Issues
 
-**Never** use `mkdir` inside a bash command, even guarded by `test -d` or `||`.  
+**Never** use `mkdir` inside a bash command, even guarded by `test -d` or `||`.
 - This causes a permission prompt unconditionally
 
 **Instead:**
