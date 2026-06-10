@@ -4,10 +4,13 @@
     "bash": {
       "**/.opencode/skills/opencode-errata/scripts/*": "allow",
       "git reset*": "deny",
+      "git checkout *": "deny",
       "wc *": "allow",
       "test -f *": "allow",
       "test -d *": "allow",
       "echo *": "allow",
+      "rg *": "allow",
+      "true": "allow",
     },
     "external_directory": {
       "/tmp/opencode/**": "allow",
@@ -22,7 +25,7 @@
   },
   "agent": {
     "errata-verifier": {
-      "model": "opencode/deepseek-v4-flash",
+      "model": "opencode/deepseek-v4-flash-free",
       "permission": {
         "read": {
           "*.md": "allow",
@@ -30,14 +33,21 @@
           "~/Sync/Projects/external-src/opencode/**": "allow",
         },
         "edit": "deny",
+        "bash": {
+          "python3 -c *": "deny",
+          "python -c *": "deny",
+          "sed *": "deny",
+        },
         "external_directory": {
+          "/Users/zach/": "deny",
+          "~/Sync/Projects/": "deny",
           "/tmp/opencode-discovery/**": "allow",
           "~/Sync/Projects/external-src/opencode/**": "allow",
         },
       },
     },
     "errata-writer": {
-      "model": "opencode/deepseek-v4-flash",
+      "model": "opencode/deepseek-v4-flash-free",
       "permission": {
         "read": {
           "*.md": "allow",
@@ -51,8 +61,10 @@
         "bash": {
           "python3 -c *": "deny",
           "python -c *": "deny",
+          "sed *": "deny",
         },
         "external_directory": {
+          "/Users/zach/": "deny",
           "/tmp/opencode-discovery/**": "allow",
           "~/Sync/Projects/external-src/opencode/**": "allow",
         },
