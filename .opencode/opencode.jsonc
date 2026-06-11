@@ -78,14 +78,6 @@
           "cat *": "deny"
         }
       }
-    },
-    "lint": {
-      "permission": {
-        "bash": {
-          "python3 -c *": "deny",
-          "bash -c *": "deny"
-        }
-      }
-    },
+    }
   },
 }
