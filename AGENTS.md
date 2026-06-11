@@ -15,6 +15,8 @@ Documenation layout
 
 ## Recurring Issues
 
+### Directory Access and Creation
+
 **Never** use `mkdir` inside a bash command, even guarded by `test -d` or `||`.
 - This causes a permission prompt unconditionally
 
@@ -24,3 +26,7 @@ Documenation layout
     - First run `test -d <path> && echo 'EXISTS!!` (read-only, no prompt).
     - Check the exit code: `0` means exists, non-zero means doesn't exist.
     - **Only if exit code is non-zero** (directory doesn't exist), attempt `mkdir -p <path>`.
+
+### `cat` Command
+
+On macOS, the `cat` command does not have a `-A` option. Do not ask or attempt to use it.
