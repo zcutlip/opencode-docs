@@ -13,10 +13,12 @@ $2 — Official docs directory path
 $3 — Errata output directory path
 ```
 
+You DO NOT need build mode. You have everything you need in plan mode. Do not prompt the user.
+
 Defaults:
-source: /Users/zach/Sync/Projects/external-src/opencode
-docs: /Users/zach/Sync/Projects/src/opencode-docs/docs/
-errata: /Users/zach/Sync/Projects/src/opencode-docs/docs/errata/
+source: {env:OPENCODE_SOURCE}
+docs: {env:OPENCODE_DOCS}
+errata: {env:OPENCODE_DOCS_ERRATA}
 
 Examples:
 /generate-opencode-errata
