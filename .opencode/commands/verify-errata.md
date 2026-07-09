@@ -1,5 +1,5 @@
 ---
-description: Indenpentently verify errata documentation that was just verified.
+description: Indepentently verify errata documentation that was just verified.
 ---
 source: /Users/zach/Sync/Projects/external-src/opencode
 docs: /Users/zach/Sync/Projects/src/opencode-docs/docs/
