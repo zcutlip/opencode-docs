@@ -27,7 +27,8 @@
   "agent": {
     "errata-verifier": {
       // "model": "opencode/deepseek-v4-flash-free",
-      "model": "opencode-go/deepseek-v4-flash",
+      // "model": "opencode-go/deepseek-v4-flash",
+      "model": "opencode/deepseek-v4-flash",
       // "fallback_models": [
       //   "opencode/deepseek-v4-flash"
       // ],
@@ -53,7 +54,8 @@
     },
     "errata-writer": {
       // "model": "opencode/deepseek-v4-flash-free",
-      "model": "opencode-go/deepseek-v4-flash",
+      // "model": "opencode-go/deepseek-v4-flash",
+      "model": "opencode/deepseek-v4-flash",
       // "fallback_models": [
       //   "opencode/deepseek-v4-flash"
       // ],
