@@ -3,24 +3,26 @@
 The `.opencode` directory structure is described at a high level in the config
 docs (config.md line 53 lists the recognized subdirectory names), with
 individual directories covered in their respective feature pages. However,
-several important behaviors — including auto-created directories, search
-exclusions, config file auto-generation, and subdirectory depth support — are
-missing from the official documentation.
+several important behaviors — including auto-created directories, config file
+auto-generation, and subdirectory depth support — are missing from the official
+documentation.
 
 ---
 
 ## Undocumented: Auto-created Directories and Cache Version-Tracking
 
-On module initialization, OpenCode automatically creates six directories spread across XDG base directories. These are created with `fs.mkdir(..., { recursive: true })` and do not require user intervention.
+On module initialization, OpenCode automatically creates eight directories spread across XDG base directories plus a temporary directory. These are created with `fs.mkdir(..., { recursive: true })` and do not require user intervention.
 
 | Directory | Purpose |
 |-----------|---------|
 | `~/.config/opencode/` | User configuration data |
-| `~/.local/share/opencode/` | Application data (logs live under this) |
+| `~/.local/share/opencode/` | Application data (logs, repos live under this) |
 | `~/.cache/opencode/` | Cache storage (cleared on version mismatch) |
 | `~/.local/state/opencode/` | Runtime state (e.g., Flock locking) |
 | `~/.local/share/opencode/log/` | Log output |
 | `~/.cache/opencode/bin/` | Binary directory |
+| `<tmpdir>/opencode/` | Temporary files (uses `os.tmpdir()`) |
+| `~/.local/share/opencode/repos/` | Git clone cache (managed repos for Scout agent) |
 
 The `~/.cache/opencode/` directory has a version-tracking mechanism: a `version` file is written inside it, and if the version changes between releases, the entire cache contents are wiped and rebuilt.
 
@@ -28,35 +30,97 @@ These directories are always created at startup and are not configurable. While 
 
 (searched: troubleshooting.md, providers.md, config.md, cli.md — directories referenced but auto-creation and version-tracking not documented)
 
-(source: packages/opencode/src/global/index.ts:10-26, 39-55)
+(source: packages/core/src/global.ts:35-43, source: packages/core/src/global.ts:17-28 for path definitions)
 
 ---
 
-## Undocumented: `.opencode/` Excluded from ripgrep/grep Results
+## Undocumented: `OPENCODE_PERMISSION` Env Var — Eleventh Config Override Layer
 
-The `grep` tool (which uses ripgrep under the hood) explicitly filters out **any file whose path contains `.opencode`**. This is a hard-coded exclusion that applies in addition to `.gitignore` and `.ignore` patterns.
+The `OPENCODE_PERMISSION` environment variable is a JSON string that provides a final override layer for permissions, applied **after all other config sources** have been merged, including macOS managed preferences.
 
-```typescript
-// packages/opencode/src/file/ripgrep.ts:440
-if (file.includes(".opencode")) continue
+```bash
+export OPENCODE_PERMISSION='{"edit":"deny","bash":"ask"}'
 ```
 
-This means:
-- Agent definitions under `.opencode/agents/` will not appear in full-text search results
-- Command definitions under `.opencode/commands/` will not appear in search results
-- Skill `SKILL.md` files under `.opencode/skills/` will not appear in search results
-- Plugin files under `.opencode/plugins/` will not appear in search results
-- Custom tool files under `.opencode/tools/` will not appear in search results
-- Theme files under `.opencode/themes/` will not appear in search results
-- Any file in a path containing `.opencode` anywhere in its hierarchy is invisible to grep
+At source line 544-550 of `config.ts`, the parsed JSON is deep-merged into `result.permission`:
 
-This is a deliberate design choice — `.opencode/` is treated as a configuration directory rather than source code. Users who need to search their `.opencode/` configuration should navigate to those files directly or use bash-level tools like `find` or `rg` directly.
+```typescript
+// packages/opencode/src/config/config.ts:544-550
+if (Flag.OPENCODE_PERMISSION) {
+  try {
+    result.permission = mergeDeep(result.permission ?? {}, JSON.parse(Flag.OPENCODE_PERMISSION))
+  } catch (err) {
+    yield* Effect.logWarning("OPENCODE_PERMISSION contains invalid JSON, skipping", { err })
+  }
+}
+```
 
-The official docs at tools.md cover `.gitignore`-style exclusions and `.ignore` file overrides (tools.md:326-340), but make no mention of this hard-coded `.opencode` exclusion.
+Key behaviors:
+- Invalid JSON is silently skipped (logged as a warning, no crash)
+- Uses `mergeDeep`, so individual permission keys can be overridden without affecting others
+- Applied after macOS managed preferences, making it the **highest precedence** permission source
+- Only affects the `permission` field — other config keys are not overridable via this env var
 
-(searched: tools.md, config.md, agents.md, commands.md, skills.md, custom-tools.md, plugins.md — not found in any)
+The official docs at config.md list 8 config loading steps (lines 41-48) but omit this env var entirely, as well as the remote account/org config source (see below).
 
-(source: packages/opencode/src/file/ripgrep.ts:440)
+(searched: config.md, permissions.md — not found in either)
+
+(source: packages/opencode/src/config/config.ts:544-550)
+
+---
+
+## Undocumented: Remote Account/Org Config — Missing Config Loading Step
+
+When the user is authenticated with an account that has an active organization, OpenCode fetches organization-level configuration from the account API and merges it into the config stack. This happens **after** `OPENCODE_CONFIG_CONTENT` and **before** managed system config.
+
+The relevant source (lines 477-513 of config.ts):
+
+```typescript
+// packages/opencode/src/config/config.ts:480-503
+if (activeAccount?.active_org_id) {
+  // ...
+  if (Option.isSome(configOpt)) {
+    const source = `${url}/api/config`
+    const next = yield* loadConfig(JSON.stringify(configOpt.value), { dir, source })
+    // ...
+    yield* merge(source, next, "global")
+  }
+}
+```
+
+Key behaviors:
+- Only applies when an active organization is set on the account
+- Fetched via HTTP from the account endpoint
+- Merged with `"global"` scope, so project-level configs can override it
+- Providers defined in org config are marked as "console-managed" (`consoleManagedProviders` set)
+- If the fetch fails, the error is silently caught and logged as debug-only
+
+The official config loading order at config.md:41-48 does not list this step at all, nor does it document org-level configuration as a config source.
+
+(searched: config.md, providers.md, enterprise.md — not found in any)
+
+(source: packages/opencode/src/config/config.ts:477-513)
+
+---
+
+## Corrections: Config Loading Order — Docs Omit Two Steps
+
+The official docs at config.md:41-48 list 8 config loading steps. The source code at config.ts implements **10 distinct merge points**:
+
+| # | Source (per source code) | Documented? |
+|---|--------------------------|-------------|
+| 1 | Well-known remote configs (`.well-known/opencode`) | ✅ Step 1 |
+| 2 | Global config (`~/.config/opencode/`) | ✅ Step 2 |
+| 3 | `OPENCODE_CONFIG` env var | ✅ Step 3 |
+| 4 | Project config (`opencode.json`/`opencode.jsonc`) | ✅ Step 4 |
+| 5 | `.opencode/` directories (agents, commands, plugins, modes) | ✅ Step 5 |
+| 6 | `OPENCODE_CONFIG_CONTENT` env var | ✅ Step 6 |
+| 7 | Remote account/org config (API fetch) | ❌ Missing |
+| 8 | Managed system config (`/Library/Application Support/opencode/` on macOS) | ✅ Step 7 |
+| 9 | macOS managed preferences (`.mobileconfig` via MDM) | ✅ Step 8 |
+| 10 | `OPENCODE_PERMISSION` env var | ❌ Missing |
+
+(source: packages/opencode/src/config/config.ts:355-550)
 
 ---
 
@@ -90,7 +154,7 @@ The official docs show `$schema` in examples (config.md:11, line 11) as part of 
 
 ## Undocumented: Config File Preference (`.jsonc` over `.json`)
 
-When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode loads **both** files and merges them, with `.jsonc` values overriding `.json` for conflicting keys. The project-level config loading at `config.ts:534` uses a hardcoded array `["opencode.json", "opencode.jsonc"]` — `.json` is loaded first, then `.jsonc` is loaded second and its values take precedence during merge. The same pattern is used for managed config directories at `config.ts:629`.
+When both `opencode.json` and `opencode.jsonc` exist in the same config directory, OpenCode loads **both** files and merges them, with `.jsonc` values overriding `.json` for conflicting keys. The `.opencode/` directory config loading at `config.ts:425` uses a hardcoded array `["opencode.json", "opencode.jsonc"]` — `.json` is loaded first, then `.jsonc` is loaded second and its values take precedence during merge. The same pattern is used for managed config directories at `config.ts:517`.
 
 This is **not** routed through `ConfigPaths.fileInDirectory`. That helper (which returns `[dir/name.json, dir/name.jsonc]`) is used in other contexts: TUI config loading (`tui.ts:105`), TUI migration (`tui-migrate.ts:136`), and plugin search (`plug.ts:60`, `install.ts:88`). For project-level configs, the filenames are hardcoded directly.
 
@@ -105,33 +169,7 @@ The official docs at config.md:7 state that "OpenCode supports both JSON and JSO
 
 (searched: config.md — mentions both formats but not precedence behavior)
 
-(source: packages/opencode/src/config/config.ts:534, packages/opencode/src/config/config.ts:629)
-
----
-
-## Corrections: `modes/` and `mode` Config Option — Deprecation Scope Is Narrower Than Suggested
-
-The official modes.md page has a caution (line 2-3) stating that the `mode` **config option** is deprecated in favor of `agent`, but continues to document `.opencode/modes/` markdown files as a fully active feature (e.g., lines 83-86, 264-266). The config.md page at line 53 lists `modes/` as a valid `.opencode` subdirectory without any deprecation note.
-
-The source code contains a full `loadMode()` implementation (`{mode,modes}/*.md` glob, lines 147-180 of `agent.ts`), identical in structure to `load()`, with **no deprecation markers, no removal warnings, and no feature flags**. The comment "Mode definitions. Deprecated — use agents instead." does not exist in the source — the deprecation comments in this file only apply to the `tools` and `maxSteps` fields.
-
-```
-// Actual source: loadMode() at agent.ts:147 — no deprecation
-export async function loadMode(dir: string) {
-  for (const item of await Glob.scan("{mode,modes}/*.md", {
-    // No deprecation markers
-```
-
-This means:
-- The `mode` config option is deprecated per the modes.md docs, but the `.opencode/modes/` directory itself has **no deprecation markers in the source code**
-- `loadMode()` is a fully functional function called alongside `load()` during module initialization
-- There is no removal timeline or deprecation warning for the directory in the source
-
-The official docs should clarify that the deprecation applies to the **config option only**, not the `.opencode/modes/` directory, or add source-level deprecation if that is the intent.
-
-(searched: config.md, modes.md — config.md lists modes/ without deprecation, modes.md deprecates the option only)
-
-(source: packages/opencode/src/config/agent.ts:147-180)
+(source: packages/opencode/src/config/config.ts:425, packages/opencode/src/config/config.ts:517)
 
 ---
 
