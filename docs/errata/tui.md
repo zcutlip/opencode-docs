@@ -18,11 +18,11 @@ This is incorrect on two counts:
 1. **`ctrl+x h`** opens the **help dialog** (`DialogHelp`), not the command palette.
    The help dialog itself tells users: "Press Ctrl+P to see all available actions
    and commands in any context."
-   (source: `packages/opencode/src/cli/cmd/tui/ui/dialog-help.tsx:30`)
+   (source: `packages/tui/src/ui/dialog-help.tsx:30`)
 
 2. **`/help`** also opens the help dialog, not the command palette. The slash command
    registration is at `app.tsx:627-631`.
-   (source: `packages/opencode/src/cli/cmd/tui/app.tsx:627-631`)
+   (source: `packages/tui/src/app.tsx:627-631`)
 
 The actual keybind for the command palette is **`Ctrl+P`** (the `command_list`
 keybind). It opens a searchable dialog showing all available actions and commands
@@ -38,8 +38,8 @@ Ctrl+X H
 /help
 ```
 
-(source: `packages/opencode/src/cli/cmd/tui/component/dialog-command.tsx:155`,
-`packages/opencode/src/cli/cmd/tui/context/keybind.tsx:94-100`)
+(source: `packages/tui/src/component/command-palette.tsx:155`,
+`packages/tui/src/config/keybind.ts:94-100`)
 
 (searched: tui.md, keybinds.md, config.md — found in tui.md but with wrong keybind)
 
@@ -56,12 +56,12 @@ The sidebar has six tabs, each implemented as an internal TUI plugin:
 
 | Tab | Source |
 |-----|--------|
-| Context (sessions list) | `packages/opencode/src/cli/cmd/tui/feature-plugins/sidebar/context.tsx` |
-| Files (file tree) | `packages/opencode/src/cli/cmd/tui/feature-plugins/sidebar/files.tsx` |
-| LSP diagnostics | `packages/opencode/src/cli/cmd/tui/feature-plugins/sidebar/lsp.tsx` |
-| MCP servers | `packages/opencode/src/cli/cmd/tui/feature-plugins/sidebar/mcp.tsx` |
-| TODO items | `packages/opencode/src/cli/cmd/tui/feature-plugins/sidebar/todo.tsx` |
-| Footer (status bar) | `packages/opencode/src/cli/cmd/tui/feature-plugins/sidebar/footer.tsx` |
+| Context (sessions list) | `packages/tui/src/feature-plugins/sidebar/context.tsx` |
+| Files (file tree) | `packages/tui/src/feature-plugins/sidebar/files.tsx` |
+| LSP diagnostics | `packages/tui/src/feature-plugins/sidebar/lsp.tsx` |
+| MCP servers | `packages/tui/src/feature-plugins/sidebar/mcp.tsx` |
+| TODO items | `packages/tui/src/feature-plugins/sidebar/todo.tsx` |
+| Footer (status bar) | `packages/tui/src/feature-plugins/sidebar/footer.tsx` |
 
 ### Sidebar behavior
 
@@ -77,8 +77,8 @@ The sidebar has six tabs, each implemented as an internal TUI plugin:
 "sidebar_toggle": "<leader>b"
 ```
 
-(source: `packages/opencode/src/cli/cmd/tui/routes/session/index.tsx:169-177`,
-`packages/opencode/src/cli/cmd/tui/plugin/internal.ts:17-27`)
+(source: `packages/tui/src/routes/session/index.tsx:169-177`,
+`packages/tui/src/feature-plugins/builtins.ts:17-27`)
 
 (searched: tui.md, keybinds.md, config.md — sidebar_toggle listed as keybind only,
 sidebar as component not found)
@@ -114,7 +114,7 @@ To enable it, assign a keybind in `tui.json`:
 }
 ```
 
-(source: `packages/opencode/src/cli/cmd/tui/routes/session/index.tsx:164`,
+(source: `packages/tui/src/routes/session/index.tsx:164`,
 `docs/keybinds.md:12`)
 
 (searched: tui.md, keybinds.md, config.md — keybind listed but feature not described)
@@ -137,8 +137,8 @@ scrolling behavior is preserved.
 export OPENCODE_DISABLE_MOUSE=1
 ```
 
-(source: `packages/opencode/src/cli/cmd/tui/app.tsx:68`,
-`packages/opencode/src/flag/flag.ts:46`)
+(source: `packages/tui/src/app.tsx:68`,
+`packages/core/src/flag/flag.ts:46`)
 
 ### `OPENCODE_DISABLE_TERMINAL_TITLE`
 
@@ -150,8 +150,8 @@ OpenCode sets the terminal title to "OpenCode" on the home screen and
 export OPENCODE_DISABLE_TERMINAL_TITLE=1
 ```
 
-(source: `packages/opencode/src/cli/cmd/tui/app.tsx:304`,
-`packages/opencode/src/flag/flag.ts:38`)
+(source: `packages/tui/src/app.tsx:304`,
+`packages/core/src/flag/flag.ts:38`)
 
 ### `OPENCODE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT`
 
@@ -172,12 +172,12 @@ This flag also affects how `Ctrl+C` behaves while a selection is active:
 - With the flag enabled: `Ctrl+C` copies the selection and dismisses it
 - With the flag disabled: no special handling for selection dismissal
 
-(source: `packages/opencode/src/cli/cmd/tui/app.tsx:256-264`,
-`packages/opencode/src/cli/cmd/tui/app.tsx:842-849`,
-`packages/opencode/src/cli/cmd/tui/ui/dialog.tsx:165-173`,
-`packages/opencode/src/flag/flag.ts:65-66`)
+(source: `packages/tui/src/app.tsx:256-264`,
+`packages/tui/src/app.tsx:842-849`,
+`packages/tui/src/ui/dialog.tsx:165-173`,
+`packages/core/src/flag/flag.ts:65-66`)
 
-(searched: tui.md, keybinds.md, config.md, cli.md — none of these env vars found; needs re-verification against cli.md)
+(searched: tui.md, keybinds.md, config.md — not found in any; cli.md has table entries but lacks behavioral documentation)
 
 ---
 
@@ -198,7 +198,7 @@ The title update behavior also respects a persistent KV setting
 `terminal_title_enabled` (default `true`), so it can be toggled at runtime without
 an environment variable.
 
-(source: `packages/opencode/src/cli/cmd/tui/app.tsx:300-326`)
+(source: `packages/tui/src/app.tsx:300-326`)
 
 (searched: tui.md, keybinds.md, config.md, cli.md — not found in any; needs re-verification against cli.md)
 
@@ -241,12 +241,59 @@ The TUI ships with nine internal plugins that power core UI features:
 - `SidebarFooter` — Sidebar status bar
 - `PluginManager` — Plugin management UI
 
-(source: `packages/opencode/src/cli/cmd/tui/config/tui-schema.ts:34-35`,
-`packages/opencode/src/cli/cmd/tui/config/tui.ts:70-76`,
-`packages/opencode/src/cli/cmd/tui/plugin/internal.ts:17-27`,
-`packages/opencode/src/cli/cmd/tui/plugin/runtime.ts:1-50`)
+(source: `packages/tui/src/config/index.tsx:34-35`,
+`packages/tui/src/config/tui.ts:70-76`,
+`packages/tui/src/feature-plugins/builtins.ts:17-27`,
+`packages/tui/src/plugin/runtime.ts:1-50`)
 
 (searched: tui.md, keybinds.md, config.md — not found in any)
+
+---
+
+## Undocumented Keybinds: Session Pinning and Quick Switching
+
+The TUI supports session pinning and quick switching, with 10 keybinds that are
+completely absent from both `keybinds.md` and `tui.md`.
+
+### Session pinning
+
+In the session list dialog (opened with `/sessions` or `<leader>l`), sessions can
+be pinned so they stay at the top. Pinned sessions are assigned numbered quick
+slots 1-9, displayed in a gutter next to each pinned session.
+
+```json
+// Default keybind
+"session_pin_toggle": "ctrl+f"
+```
+
+Pinned sessions are persisted across TUI restarts in the local key-value store.
+(source: `packages/tui/src/config/keybind.ts:106`,
+`packages/tui/src/component/dialog-session-list.tsx:165-167, 235`)
+
+### Session quick switching
+
+Pinned sessions are automatically assigned to 9 quick slots. Each slot has its own
+keybind for directly switching to that session from anywhere in the TUI:
+
+| Keybind | Action |
+|---------|--------|
+| `<leader>1` | Switch to session in quick slot 1 |
+| `<leader>2` | Switch to session in quick slot 2 |
+| `<leader>3` | Switch to session in quick slot 3 |
+| `<leader>4` | Switch to session in quick slot 4 |
+| `<leader>5` | Switch to session in quick slot 5 |
+| `<leader>6` | Switch to session in quick slot 6 |
+| `<leader>7` | Switch to session in quick slot 7 |
+| `<leader>8` | Switch to session in quick slot 8 |
+| `<leader>9` | Switch to session in quick slot 9 |
+
+These are only available when at least one session is pinned. The slot numbers
+are shown in the session list dialog next to pinned sessions. If a pinned
+session is unpinned, its slot becomes available for reassignment.
+
+(source: `packages/tui/src/config/keybind.ts:107-115`,
+`packages/tui/src/component/dialog-session-list.tsx:167`)
+(searched: keybinds.md, tui.md, config.md — not found in any)
 
 ---
 
@@ -264,8 +311,8 @@ Jump to specific messages in the conversation timeline.
 
 **Keybind:** `ctrl+x g` (session_timeline)
 
-(source: `packages/opencode/src/cli/cmd/tui/routes/session/index.tsx:445-449`,
-`packages/opencode/src/cli/cmd/tui/feature-plugins/home/tips-view.tsx:140`)
+(source: `packages/tui/src/routes/session/index.tsx:445-449`,
+`packages/tui/src/feature-plugins/home/tips-view.tsx:140`)
 
 ### `/status`
 
@@ -278,8 +325,8 @@ connection state.
 
 **Keybind:** `ctrl+x s` (status_view)
 
-(source: `packages/opencode/src/cli/cmd/tui/routes/session/footer.tsx:85`,
-`packages/opencode/src/cli/cmd/tui/feature-plugins/home/tips-view.tsx:142`)
+(source: `packages/tui/src/routes/session/footer.tsx:85`,
+`packages/tui/src/feature-plugins/home/tips-view.tsx:142`)
 
 ### `/rename`
 
@@ -289,9 +336,8 @@ Rename the current session.
 /rename
 ```
 
-**Keybind:** `session_rename` (default: `none` — no default keybind)
+**Keybind:** `session_rename` (default: `ctrl+r`)
 
-(source: `packages/opencode/src/cli/cmd/tui/routes/session/index.tsx:433-438`,
-`packages/opencode/src/cli/cmd/tui/feature-plugins/home/tips-view.tsx:150`)
-
-(searched: tui.md — none of these slash commands listed in the commands section)
+(source: `packages/tui/src/config/keybind.ts:92`,
+`packages/tui/src/routes/session/index.tsx:501-504`)
+(searched: tui.md — not listed in the commands section)

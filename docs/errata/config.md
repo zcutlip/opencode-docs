@@ -3,7 +3,7 @@
 The official config documentation covers most top-level options, but several
 configuration keys and sub-options are missing or under-documented. This errata
 documents config features present in the OpenCode source schema
-(`packages/opencode/src/config/config.ts`) and the SDK type definitions
+(`packages/core/src/v1/config/config.ts`) and the SDK type definitions
 (`packages/sdk/js/src/v2/gen/types.gen.ts`) that have no corresponding entry
 in the official docs.
 
@@ -23,7 +23,7 @@ CLI flag (`--log-level`), but also works as a config option.
 
 Accepts: `"DEBUG"`, `"INFO"`, `"WARN"`, or `"ERROR"`.
 
-(source: packages/opencode/src/config/config.ts:103;
+(source: packages/core/src/v1/config/config.ts:37;
 searched: config.md, cli.md, troubleshooting.md — found only as CLI flag in cli.md and troubleshooting.md, not as config option)
 
 ---
@@ -42,7 +42,7 @@ system username (`os.userInfo().username`). Set this to a custom name.
 
 Useful for distinguishing agents or personalizing multi-user setups.
 
-(source: packages/opencode/src/config/config.ts:149-151;
+(source: packages/core/src/v1/config/config.ts:84-86;
 searched: config.md, agents.md — not found in any)
 
 ---
@@ -69,8 +69,8 @@ option. Skills can be loaded from local paths or fetched from URLs.
 Both fields are optional. Skills loaded this way supplement the standard
 `.opencode/skills/` and `~/.config/opencode/skills/` directories.
 
-(source: packages/opencode/src/config/config.ts:110;
-packages/opencode/src/config/skills.ts:1-16;
+(source: packages/core/src/v1/config/config.ts:44;
+packages/core/src/v1/config/skills.ts:5-12;
 searched: config.md, skills.md — not found in any)
 
 ---
@@ -89,7 +89,7 @@ for the enterprise server URL.
 }
 ```
 
-(source: packages/opencode/src/config/config.ts:199-203;
+(source: packages/core/src/v1/config/config.ts:130-132;
 searched: config.md — not found)
 
 ---
@@ -121,9 +121,40 @@ execution layer in `tool.ts:114` and `registry.ts:149`; the schema annotation at
 `config.ts:214-215` only says "Thresholds for truncating tool output" without
 specifying scope.)
 
-(source: packages/opencode/src/config/config.ts:204-216;
+(source: packages/core/src/v1/config/config.ts:133-145;
 packages/opencode/src/tool/truncate.ts:16-17,81-82;
 searched: config.md — not found in any)
+
+---
+
+## Undocumented Plugin Config: Tuple Syntax
+
+The `plugin` config option accepts more than just a simple string array. The
+source schema (`packages/core/src/v1/config/plugin.ts:8`) defines it as a
+union of `string | [string, object]`, meaning each entry can be either a
+plugin name string or a tuple pairing a name with options.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "opencode-helicone-session",
+    ["@my-org/custom-plugin", { "version": "2.1.0" }],
+    "opencode-wakatime"
+  ]
+}
+```
+
+When a tuple is used, the second element is a `Record<string, unknown>` of
+arbitrary options passed to the plugin loading system. The exact options
+supported depend on the plugin type — for npm plugins, this can specify a
+custom version tag or other npm-specific parameters.
+
+The official docs at plugins.md and config.md only show the simple string
+array form.
+
+(source: packages/core/src/v1/config/plugin.ts:5-8;
+searched: plugins.md, config.md — only string array form documented)
 
 ---
 
@@ -149,7 +180,7 @@ to keep verbatim during compaction.
 Default: `2`. Increasing this preserves more context from the most recent
 interactions at the cost of fewer compaction savings.
 
-(source: packages/opencode/src/config/config.ts:225-228;
+(source: packages/core/src/v1/config/config.ts:154-157;
 packages/opencode/src/session/compaction.ts:37,249;
 searched: config.md — not found)
 
@@ -170,7 +201,7 @@ When set, recent context up to this token budget is kept intact; everything
 older is compacted. This works in addition to `tail_turns` to ensure a minimum
 amount of recent context survives compaction.
 
-(source: packages/opencode/src/config/config.ts:229-231;
+(source: packages/core/src/v1/config/config.ts:158-160;
 packages/opencode/src/session/compaction.ts:136;
 searched: config.md — not found)
 
@@ -178,8 +209,9 @@ searched: config.md — not found)
 
 ## Undocumented Experimental Sub-options
 
-The official docs mention the `experimental` key exists but list none of its
-sub-options. The following fields are defined in the config schema:
+The official docs mention the `experimental` key and document the `policies`
+sub-option (config.md:393-408). However, the following additional sub-options
+are defined in the config schema without corresponding documentation:
 
 | Key | Type | Description |
 |-----|------|-------------|
@@ -189,6 +221,7 @@ sub-options. The following fields are defined in the config schema:
 | `primary_tools` | string[] | List of tool names that should only be available to primary agents, not subagents |
 | `continue_loop_on_deny` | boolean | Continue the agent loop when a tool call is denied instead of stopping |
 | `mcp_timeout` | number | Timeout in milliseconds for all MCP server requests |
+| `policies` | object[] | Allow/deny rules for OpenCode actions (documented — this is the one documented sub-option) |
 
 ```json title="opencode.json"
 {
@@ -202,8 +235,8 @@ sub-options. The following fields are defined in the config schema:
 }
 ```
 
-(source: packages/opencode/src/config/config.ts:237-254;
-searched: config.md — only `"experimental": {}` placeholder documented, no sub-keys)
+(source: packages/core/src/v1/config/config.ts:166-186;
+searched: config.md — `policies` documented at lines 393-408; all other sub-keys in the table above are not documented)
 
 ---
 
@@ -298,6 +331,36 @@ source: packages/sdk/js/src/v2/gen/types.gen.ts:1234)
 
 ---
 
+## Undocumented Command Config Option: `variant`
+
+Custom commands also support the `variant` field, the same way agents do. The
+command Info schema (packages/core/src/v1/config/command.ts:10) defines
+`variant` as an optional string alongside `template`, `agent`, `model`, and
+`subtask`.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "command": {
+    "analyze": {
+      "template": "Analyze the codebase and suggest improvements.",
+      "agent": "plan",
+      "variant": "high"
+    }
+  }
+}
+```
+
+When set, the named variant for the command's model (or the default model if
+not overridden) is used. This is independent of the `--variant` CLI flag and
+the `variant_cycle` keybind.
+
+The official docs for commands.md document `template`, `description`, `agent`,
+`model`, and `subtask` but omit `variant`.
+
+(source: packages/core/src/v1/config/command.ts:10;
+searched: commands.md — not found in any)
+
 ## Undocumented MCP OAuth Config Option: `redirectUri`
 
 When configuring OAuth for a remote MCP server, you can override the default
@@ -333,6 +396,46 @@ source: packages/sdk/js/src/v2/gen/types.gen.ts:1431)
 
 ---
 
+## Undocumented Provider Config Fields: `api`, `env`, `id`
+
+The provider Info schema defines `api`, `env`, and `id` as top-level provider
+config fields alongside the documented `name` and `npm`. These control how
+OpenCode connects to and authenticates with the provider.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "my-custom-provider": {
+      "api": "https://api.myprovider.com",
+      "name": "My Provider",
+      "id": "my-custom-provider",
+      "env": ["MY_PROVIDER_API_KEY", "MY_PROVIDER_TOKEN"],
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.myprovider.com/v1/chat/completions"
+      }
+    }
+  }
+}
+```
+
+- `api` — Override the API base URL for the provider's SDK package. Distinct
+  from `options.baseURL` which sets the chat completions endpoint.
+- `env` — Array of environment variable names that OpenCode checks for
+  credentials when auto-detecting this provider. If any are set, the provider
+  is auto-configured.
+- `id` — Explicit provider identifier, matching the key used in the credential
+  store (`auth.json`). If omitted, the provider key in the config is used.
+
+The official docs document `name`, `npm`, `models`, and `options.*` but do not
+mention `api`, `env`, or `id`.
+
+(source: packages/core/src/v1/config/provider.ts:77-80;
+searched: config.md, providers.md — not found in any)
+
+---
+
 ## Correction: Compaction `reserved` Default
 
 The official docs state the `compaction.reserved` option is a "Token buffer for
@@ -343,4 +446,4 @@ optional override parameter rather than having a numeric default. When unset,
 the runtime uses an internal heuristic that varies based on model context
 limits.
 
-(source: packages/opencode/src/config/config.ts:232-234)
+(source: packages/core/src/v1/config/config.ts:161-163)

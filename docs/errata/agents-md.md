@@ -21,7 +21,7 @@ opencode run "What configs are active?"
 
 This env var is not listed in the CLI environment variables table (cli.md:552–578) and is not mentioned in `rules.md`, `agents.md`, `config.md`, or `modes.md`.
 
-(source: packages/opencode/src/flag/flag.ts:89; searched: rules.md, agents.md, config.md, cli.md, modes.md — not found in any)
+(source: packages/core/src/flag/flag.ts:54; searched: rules.md, agents.md, config.md, cli.md, modes.md — not found in any)
 
 ---
 
@@ -49,21 +49,27 @@ Instructions from: docs/guidelines.md
 
 **System prompt assembly order:**
 
-The full system prompt is assembled in this specific order (prompt.ts:1482):
+The full system prompt is assembled in this specific order (prompt.ts:1366):
 
 ```js
-const system = [...env, ...(skills ? [skills] : []), ...instructions]
+const system = [
+  ...env,
+  ...instructions,
+  ...(mcpInstructions ? [mcpInstructions] : []),
+  ...(skills ? [skills] : []),
+]
 ```
 
-1. **Environment info** — model name, working directory, git worktree, platform, date (system.ts:48-62)
-2. **Skills** (if available and not disabled by permissions) — available skill descriptions in verbose format (system.ts:65-77)
-3. **Instructions** — all instruction files from AGENTS.md, CLAUDE.md, CONTEXT.md, and the `instructions` config array
+1. **Environment info** — model name, working directory, git worktree, platform, date (system.ts:58-74)
+2. **Instructions** — all instruction files from AGENTS.md, CLAUDE.md, CONTEXT.md, and the `instructions` config array
+3. **MCP instructions** (if any) — MCP server tool descriptions
+4. **Skills** (if available and not disabled by permissions) — available skill descriptions in verbose format
 
-This means user-provided instruction files always come **last** in the system prompt, after the environment and skills blocks. Environment information (model name, working directory, platform) is prepended before any user content, and skill instructions precede custom instruction files.
+This means user-provided instruction files appear **before** MCP instructions and skills in the system prompt. Skills and MCP instructions can override or contextualize the same information, since they appear later. Environment information (model name, working directory, platform) is prepended before any user content.
 
 This assembly behavior is not described in any of the official docs, though the features that feed into it (AGENTS.md locations, `instructions` config array) are documented individually.
 
-(source: packages/opencode/src/session/prompt.ts:1482, system.ts:48-77; searched: rules.md, agents.md, config.md — not found in any)
+(source: packages/opencode/src/session/prompt.ts:1366-1371, system.ts:58-74; searched: rules.md, agents.md, config.md — not found in any)
 
 ---
 
@@ -82,7 +88,7 @@ export OPENCODE_CONFIG_DIR=/path/to/custom-config
 
 This means `OPENCODE_CONFIG_DIR` is a more fundamental override than the docs suggest — it changes where the entire instruction hierarchy is resolved from, not just where sub-config directories like `agents/` are found.
 
-(source: packages/opencode/src/flag/flag.ts:95; searched: rules.md, agents.md, config.md — only mentions agents/commands/modes/plugins, not AGENTS.md or instruction resolution)
+(source: packages/core/src/flag/flag.ts:63; searched: rules.md, agents.md, config.md — only mentions agents/commands/modes/plugins, not AGENTS.md or instruction resolution)
 
 ---
 
@@ -100,7 +106,7 @@ This is different from simple relative path resolution — a glob like `.cursor/
 
 This pattern matches `packages/*/AGENTS.md` in the config directory, its parent, grandparent, etc., up to the git worktree root. This behavior is not documented in the `instructions` section of `rules.md` or `config.md`.
 
-(source: packages/opencode/src/util/filesystem.ts:222; searched: rules.md, config.md — not found in any)
+(source: packages/opencode/src/util/filesystem.ts:228; searched: rules.md, config.md — not found in any)
 
 ---
 
@@ -114,8 +120,8 @@ Official docs state that `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` does the followin
 
 The actual behavior is broader and operates at two distinct levels:
 
-1. **System prompt injection** — Excludes CLAUDE.md content from being injected into the system prompt (source: packages/opencode/src/flag/flag.ts:48)
-2. **Instruction discovery fallback** — Disables CLAUDE.md as a fallback when AGENTS.md is not found (source: packages/opencode/src/session/instruction.ts:19)
+1. **System prompt injection** — Excludes CLAUDE.md content from being injected into the system prompt (source: packages/opencode/src/effect/runtime-flags.ts:23-30)
+2. **Instruction discovery fallback** — Disables CLAUDE.md as a fallback when AGENTS.md is not found (source: packages/opencode/src/session/instruction.ts:62-66)
 
 The docs' phrasing "Disable reading" and "Disable only" implies a single, straightforward on-off switch for the file. In practice, this env var affects the CLAUDE.md in **any** location (not just `~/.claude/`), operating on the concept of excluding it from the system prompt rather than preventing file reads entirely:
 
@@ -125,11 +131,11 @@ The docs' phrasing "Disable reading" and "Disable only" implies a single, straig
 | `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` | Yes | Yes |
 | `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS` | No | No (skills only) |
 
-Note: `OPENCODE_DISABLE_CLAUDE_CODE` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` produce identical behavior — `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is defined as `OPENCODE_DISABLE_CLAUDE_CODE || truthy("OPENCODE_DISABLE_CLAUDE_CODE_PROMPT")` in flag.ts, while `Flag.OPENCODE_DISABLE_CLAUDE_CODE` is defined as just the raw env var. Only `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is ever checked by the rest of the system (instruction.ts:19,29). Setting either env var has the same effect.
+Note: `OPENCODE_DISABLE_CLAUDE_CODE` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` produce identical behavior — `disableClaudeCodePrompt` in runtime-flags.ts is defined as `flags.broad || flags.direct`, where `broad` reads `OPENCODE_DISABLE_CLAUDE_CODE` and `direct` reads `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT`. Either env var produces the same effect: they disable CLAUDE.md at both the instruction discovery level and the skill loading level.
 
 Both env vars converge to identical behavior — they disable the CLAUDE.md fallback at instruction discovery time. There is no differentiation between them in practice since only `Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` is ever checked by the system. Both are more restrictive than the docs' "reading" description suggests.
 
-(source: packages/opencode/src/session/instruction.ts:19, packages/opencode/src/flag/flag.ts:48)
+(source: packages/opencode/src/session/instruction.ts:62-66, packages/opencode/src/effect/runtime-flags.ts:23-30)
 
 ---
 
@@ -138,9 +144,9 @@ Both env vars converge to identical behavior — they disable the CLAUDE.md fall
 The source code includes `CONTEXT.md` as a deprecated fallback file in the project-level instruction discovery array:
 
 ```js
-const FILES = [
+const instructionFiles = [
   "AGENTS.md",
-  ...(Flag.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT ? [] : ["CLAUDE.md"]),
+  ...(!flags.disableClaudeCodePrompt ? ["CLAUDE.md"] : []),
   "CONTEXT.md", // deprecated
 ]
 ```
@@ -149,7 +155,7 @@ If a `CONTEXT.md` file exists in the project directory, it will be discovered as
 
 This file is not mentioned in any official documentation. No reference to `CONTEXT.md` appears in `rules.md`, `agents.md`, `config.md`, or `modes.md`. The `// deprecated` comment suggests it is a legacy feature retained for backwards compatibility, but it remains active and discoverable.
 
-(source: packages/opencode/src/session/instruction.ts:17-21; searched: rules.md, agents.md, config.md, modes.md — not found in any)
+(source: packages/opencode/src/session/instruction.ts:64-68; searched: rules.md, agents.md, config.md, modes.md — not found in any)
 
 ---
 
@@ -176,7 +182,7 @@ For `config.instructions`, all glob-matching files at all ancestor levels are in
 
 This behavioral asymmetry is not documented in `rules.md` or `config.md`.
 
-(source: packages/opencode/src/session/instruction.ts:120–161; searched: rules.md, config.md — not found in any)
+(source: packages/opencode/src/session/instruction.ts:110–153; searched: rules.md, config.md — not found in any)
 
 ---
 
@@ -184,7 +190,7 @@ This behavioral asymmetry is not documented in `rules.md` or `config.md`.
 
 When the model reads a file during a conversation using the Read tool, OpenCode automatically walks upward from that file's directory and attaches nearby instruction files (AGENTS.md, CLAUDE.md, CONTEXT.md) as transient instruction blocks — even if those files were not part of the initial system prompt.
 
-This is implemented in the `resolve()` function (instruction.ts:186–228). The algorithm:
+This is implemented in the `resolve()` function (instruction.ts:179–221). The algorithm:
 
 1. When a file is read, the system walks from the file's directory **upward** to the project root (git worktree root)
 2. At each ancestor directory, it checks for `AGENTS.md`, `CLAUDE.md`, or `CONTEXT.md`
@@ -199,4 +205,4 @@ This means reading a deeply nested file can dynamically inject instruction files
 - The model may see different instruction files depending on which files it reads during a session
 - This creates a form of directory-scoped instruction injection that works independently of the base system prompt discovery
 
-(source: packages/opencode/src/session/instruction.ts:186–228; searched: rules.md, agents.md, config.md — not found in any)
+(source: packages/opencode/src/session/instruction.ts:179–221; searched: rules.md, agents.md, config.md — not found in any)

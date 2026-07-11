@@ -28,7 +28,7 @@ explicitly blocks the tool so the subagent cannot write todos.
 It is **not listed** in the "Available Permissions" section of `permissions.md`,
 even though it is a first-class permission key in the config schema.
 
-(source: packages/opencode/src/config/permission.ts:42,
+(source: packages/core/src/v1/config/permission.ts:27,
 packages/opencode/src/tool/todo.ts:26-39,
 packages/opencode/src/agent/agent.ts:153)
 (searched: permissions.md - not found in any)
@@ -55,7 +55,7 @@ while denying all other tools by default. Despite being a known permission key
 in the schema and actively used by built-in agents, it does **not** appear in
 the "Available Permissions" table in `permissions.md`.
 
-(source: packages/opencode/src/config/permission.ts:39,
+(source: packages/core/src/v1/config/permission.ts:23,
 packages/opencode/src/agent/agent.ts:169)
 (searched: permissions.md - not found in any)
 
@@ -96,30 +96,51 @@ packages/opencode/src/tool/plan-enter.txt)
 
 ---
 
-## Undocumented Behavior: `fromConfig()` Key Sorting
+## Undocumented Behavior: Precedence via `findLast()` + Ruleset Merge Order
 
-The `fromConfig()` function sorts top-level permission keys so that wildcard
-entries (e.g., `*`, `mcp_*`) come before specific entries (e.g., `bash`,
-`read`). Combined with the `findLast()` evaluation rule, this ensures that
-specific tool rules always override the wildcard fallback regardless of JSON
-key order in the user's config file.
+Permission rules are evaluated using `findLast()` — the last matching rule in
+the merged flat ruleset wins. The ruleset is built by concatenating layers in
+order: defaults → user config → agent overrides → session rules. Since
+`findLast()` finds the last match, later layers take precedence.
+
+The `fromConfig()` function does **not** sort or reorder keys — it preserves
+`Object.entries()` iteration order, which follows ES6 insertion order. The
+schema parser uses `propertyOrder: "original"` so that user key order is
+preserved.
 
 ```typescript
-const entries = Object.entries(permission).sort(([a], [b]) => {
-  const aWild = a.includes("*")
-  const bWild = b.includes("*")
-  return aWild === bWild ? 0 : aWild ? -1 : 1
-})
+// fromConfig() — no sorting, preserves insertion order
+export function fromConfig(permission: ConfigPermissionV1.Info) {
+  const ruleset: PermissionV1.Rule[] = []
+  for (const [key, value] of Object.entries(permission)) {
+    if (typeof value === "string") {
+      ruleset.push({ permission: key, action: value, pattern: "*" })
+      continue
+    }
+    ruleset.push(
+      ...Object.entries(value).map(([pattern, action]) => ({ permission: key, pattern: expand(pattern), action })),
+    )
+  }
+  return ruleset
+}
 ```
 
-This sort is **undocumented**. Users who rely on JSON key ordering for
-precedence (e.g., placing `"*"` after specific keys in the config object) will
-get the correct behavior, but for a different reason than expected — the source
-code deliberately discards key order for top-level keys. Note that sub-pattern
-order inside a single permission key (e.g., within `bash: { ... }`) is
-**preserved**, and `findLast` applies there.
+Combined with `merge()` (which simply flattens rulesets together) and
+`findLast()` evaluation, this means:
 
-(source: packages/opencode/src/permission/index.ts:290-312)
+- Within a single layer (e.g., user global config), the **last key wins** when
+  multiple keys match the same tool (e.g., placing `"*"` after `"bash"` means
+  `"*"` overrides `"bash"`).
+- Between layers: session > agent > user global > defaults.
+- Sub-pattern order inside object syntax (e.g., within `bash: { ... }`) is also
+  preserved, and `findLast` applies there too.
+
+This makes the documented "last matching rule wins" description correct, but
+the mechanics of how rules are merged and sorted are not described in the docs.
+
+(source: packages/opencode/src/permission/index.ts:33,
+packages/opencode/src/permission/index.ts:187-199,
+packages/core/src/v1/config/permission.ts:15-16)
 (searched: permissions.md, cli.md, config.md — not found in any)
 
 ---
@@ -133,25 +154,29 @@ only "disabled" (hidden) if it is denied globally, not denied for specific
 patterns.
 
 The function also internally normalizes `write` and `apply_patch` to the `edit`
-permission, so denying `edit` with a wildcard pattern hides all three tools:
+permission, and normalizes `list_mcp_resources`, `list_mcp_resource_templates`,
+and `read_mcp_resource` to the `read` permission, so denying `edit` or `read`
+with a wildcard pattern hides their respective aliases:
 
 ```typescript
-const EDIT_TOOLS = ["edit", "write", "apply_patch"];
+const edits = ["edit", "write", "apply_patch"]
+const reads = ["list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource"]
 
-export function disabled(tools: string[], ruleset: Ruleset): Set<string> {
-  const result = new Set<string>()
-  for (const tool of tools) {
-    const permission = EDIT_TOOLS.includes(tool) ? "edit" : tool
-    const rule = ruleset.findLast((rule) => Wildcard.match(permission, rule.permission))
-    if (!rule) continue
-    if (rule.pattern === "*" && rule.action === "deny") result.add(tool)
-  }
-  return result
+export function disabled(tools: string[], ruleset: PermissionV1.Ruleset): Set<string> {
+  return new Set(
+    tools.filter((tool) => {
+      const permission = edits.includes(tool) ? "edit" : reads.includes(tool) ? "read" : tool
+      const rule = ruleset.findLast((rule) => Wildcard.match(permission, rule.permission))
+      return rule?.pattern === "*" && rule.action === "deny"
+    }),
+  )
 }
 ```
 
 This means:
 - `"edit": "deny"` hides the `edit`, `write`, and `apply_patch` tools
+- `"read": "deny"` hides the `read` tool plus MCP read tools
+  (`list_mcp_resources`, `list_mcp_resource_templates`, `read_mcp_resource`)
 - `"edit": { "*.secret": "deny" }` does **not** hide any tools (only blocks
   specific patterns)
 - `"bash": "deny"` hides the `bash` tool
@@ -160,7 +185,7 @@ This means:
 This behavior affects which tools the model can see and call, making it
 user-facing, yet it is not described in the documentation.
 
-(source: packages/opencode/src/permission/index.ts:318-329)
+(source: packages/opencode/src/permission/index.ts:205-215)
 (searched: permissions.md, cli.md, config.md — not found in any)
 
 ---
@@ -180,10 +205,9 @@ The schema defines several permission keys as `Action`-only, meaning they do NOT
 | `question`       | Action      | "asking the user questions"   |
 | `webfetch`       | Action      | "fetching a URL (matches the URL)" |
 | `websearch`      | Action      | "web search (matches the query)" |
-| `codesearch`     | Action      | "code search (matches the query)" |
 | `doom_loop`      | Action      | "triggered when the same tool call repeats 3 times" |
 
-The docs for `webfetch`, `websearch`, and `codesearch` say they "match" their respective inputs, which implies per-pattern object syntax is supported (like `bash: { "rm *": "deny" }`). In reality, these keys only accept a flat action string:
+The docs for `webfetch` and `websearch` say they "match" their respective inputs, which implies per-pattern object syntax is supported (like `bash: { "rm *": "deny" }`). In reality, these keys only accept a flat action string:
 
 ```json title="opencode.json"
 // This works — flat action
@@ -205,7 +229,7 @@ For `question` and `doom_loop`, the docs don't claim pattern matching, but listi
 
 The `todowrite` key was previously noted as Action-only in this errata. The same restriction applies to all keys above.
 
-(source: packages/opencode/src/config/permission.ts:42-48)
+(source: packages/core/src/v1/config/permission.ts:5-32)
 (searched: permissions.md cli.md config.md — no mention of Action-only restriction for any key)
 
 ---
@@ -230,8 +254,8 @@ is also how `opencode run` (non-interactive) sessions work — they inject sessi
 The documentation at `permissions.md` only describes three layers (global,
 agent, defaults) and omits the session layer entirely.
 
-(source: packages/opencode/src/session/prompt.ts:399,
-packages/opencode/src/session/llm.ts:263,
+(source: packages/opencode/src/session/prompt.ts:350,
+packages/opencode/src/session/tools.ts:84,
 packages/opencode/src/agent/agent.ts:113)
 (searched: permissions.md, cli.md, config.md — not found in any)
 
@@ -330,7 +354,7 @@ The full merge order (highest to lowest precedence) is:
 
 | Precedence | Layer                     | Overrides                  | Source                        |
 |------------|---------------------------|----------------------------|-------------------------------|
-| 1 (highest)| Session rules             | Agent-specific, global,    | `session/prompt.ts:399`       |
+| 1 (highest)| Session rules             | Agent-specific, global,    | `session/prompt.ts:350`       |
 |            |                           | defaults                   |                               |
 | 2          | Agent-specific config     | Global, defaults           | `agent/agent.ts:262`          |
 |            | (user `agent.*.permission`) |                            |                               |
@@ -353,10 +377,10 @@ relevant for understanding how `opencode run` (non-interactive) sessions work
 `plan_exit` to prevent interactive tool calls during non-interactive runs.
 The `--dangerously-skip-permissions` flag is a **separate mechanism**: it
 auto-approves permission requests in the event handler rather than injecting
-deny rules. The official docs at `cli.md:347` describe it as "Auto-approve
+deny rules. The official docs at `cli.md:378` describe it as "Auto-approve
 permissions that are not explicitly denied (dangerous!)."
 
-(source: packages/opencode/src/session/prompt.ts:399,
+(source: packages/opencode/src/session/tools.ts:84,
 packages/opencode/src/agent/agent.ts:113,
 packages/opencode/src/agent/agent.ts:262)
 
@@ -381,4 +405,4 @@ This custom implementation is documented at a high level in `permissions.md`
 special case (`"ls *"` matching bare `"ls"`) is only mentioned in a tip
 example, not in the wildcards section itself.
 
-(source: packages/opencode/src/util/wildcard.ts:1-19)
+(source: packages/opencode/src/util/wildcard.ts:3-19)

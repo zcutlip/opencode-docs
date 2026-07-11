@@ -21,12 +21,17 @@
       "/tmp/opencode/**": "allow",
       "/tmp/*.json": "allow",
       "/tmp/opencode-discovery/**": "allow",
+      ".opencode/skills/opencode-errata/data/topics.json": "allow",
     }
   },
   "agent": {
     "errata-verifier": {
-      "model": "opencode/deepseek-v4-flash",
       // "model": "opencode/deepseek-v4-flash-free",
+      // "model": "opencode-go/deepseek-v4-flash",
+      "model": "opencode/deepseek-v4-flash",
+      // "fallback_models": [
+      //   "opencode/deepseek-v4-flash"
+      // ],
       "permission": {
         "read": {
           "*.md": "allow",
@@ -49,7 +54,11 @@
     },
     "errata-writer": {
       // "model": "opencode/deepseek-v4-flash-free",
+      // "model": "opencode-go/deepseek-v4-flash",
       "model": "opencode/deepseek-v4-flash",
+      // "fallback_models": [
+      //   "opencode/deepseek-v4-flash"
+      // ],
       "permission": {
         "read": {
           "*.md": "allow",
@@ -74,8 +83,23 @@
     },
     "plan": {
       "permission": {
+        "external_directory": {
+          "/tmp/opencode-discovery/**": "allow",
+          "/private/tmp/opencode-discovery/**": "allow"
+        },
         "bash": {
+          "python3 -c *": "deny",
+          "python -c *": "deny",
           "cat *": "deny"
+        },
+        "read": {
+          ".opencode/skills/opencode-errata/data/topics.json": "allow",
+          "/tmp/opencode-discovery/health-check.json": "allow",
+          "/private/tmp/opencode-discovery/health-check.json": "allow",
+          "/tmp/*.json": "allow",
+          "/private/tmp/*.json": "allow",
+          "/tmp/opencode-discovery/**": "allow",
+          "/private/tmp/opencode-discovery/**": "allow",
         }
       }
     }
