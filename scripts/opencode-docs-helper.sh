@@ -144,9 +144,19 @@ read_doc() {
     # Strip .md extension if user included it (they're being helpful!)
     topic="${topic%.md}"
 
-    local doc_path="$DOCS_PATH/docs/${topic}.md"
+    local official_path
+    official_path="$DOCS_PATH/docs/${topic}.md"
+    local errata_path
+    errata_path="$DOCS_PATH/docs/errata/${topic}.md"
 
-    if [[ -f "$doc_path" ]]; then
+    local has_official
+    has_official=false
+    local has_errata
+    has_errata=false
+    [[ -f "$official_path" ]] && has_official=true
+    [[ -f "$errata_path" ]] && has_errata=true
+
+    if [[ "$has_official" == "true" ]] || [[ "$has_errata" == "true" ]]; then
         print_doc_header
 
         # Quick check if we're up to date (0.37s)
@@ -164,7 +174,24 @@ read_doc() {
             else
                 echo "⚠️  Could not check Codeberg for updates - using cached docs (v$VERSION, $BRANCH)"
                 echo ""
-                cat "$doc_path"
+                if [[ "$has_official" == "true" ]]; then
+                    cat "$official_path"
+                fi
+                if [[ "$has_errata" == "true" ]]; then
+                    if [[ "$has_official" == "true" ]]; then
+                        echo "========================================================================"
+                        echo "SUPPLEMENTARY DOCUMENTATION (ERRATA)"
+                        echo "========================================================================"
+                        echo "The following content provides additional details, corrections, and"
+                        echo "undocumented features not covered in the official OpenCode documentation above."
+                        echo "This supplementary material is generated through automated analysis of the"
+                        echo "OpenCode source code. Accuracy is best-effort and content may reflect behaviors"
+                        echo "that are experimental, internal, or subject to change."
+                        echo "========================================================================"
+                        echo ""
+                    fi
+                    cat "$errata_path"
+                fi
                 echo ""
                 echo "📖 Official page: https://opencode.ai/docs/$topic"
                 return
@@ -203,7 +230,25 @@ read_doc() {
         fi
         echo ""
 
-        cat "$doc_path"
+        if [[ "$has_official" == "true" ]]; then
+            cat "$official_path"
+        fi
+        if [[ "$has_errata" == "true" ]]; then
+            if [[ "$has_official" == "true" ]]; then
+                echo ""
+                echo "========================================================================"
+                echo "SUPPLEMENTARY DOCUMENTATION (ERRATA)"
+                echo "========================================================================"
+                echo "The following content provides additional details, corrections, and"
+                echo "undocumented features not covered in the official OpenCode documentation above."
+                echo "This supplementary material is generated through automated analysis of the"
+                echo "OpenCode source code. Accuracy is best-effort and content may reflect behaviors"
+                echo "that are experimental, internal, or subject to change."
+                echo "========================================================================"
+                echo ""
+            fi
+            cat "$errata_path"
+        fi
         echo ""
         echo "📖 Official page: https://opencode.ai/docs/$topic"
     else
@@ -267,13 +312,32 @@ list_docs() {
     # Auto-update to ensure fresh list
     auto_update
 
-    echo "Available documentation topics:"
+    echo "Official documentation:"
     echo ""
     for file in "$DOCS_PATH"/docs/*.md; do
         [[ -f "$file" ]] || continue
         basename "$file" .md
     done | sort | column -c 80
     echo ""
+
+    # Find errata-only topics (no matching official doc)
+    local errata_only
+    errata_only=""
+    local basename
+    for file in "$DOCS_PATH"/docs/errata/*.md; do
+        [[ -f "$file" ]] || continue
+        basename=$(basename "$file" .md)
+        if [[ ! -f "$DOCS_PATH/docs/${basename}.md" ]]; then
+            errata_only="${errata_only}${basename}"$'\n'
+        fi
+    done
+    if [[ -n "$errata_only" ]]; then
+        echo "Additional topics (from errata):"
+        echo ""
+        echo "$errata_only" | sort | column -c 80
+        echo ""
+    fi
+
     echo "Usage: /docs <topic> or /docs -t to check freshness"
 }
 

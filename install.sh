@@ -294,7 +294,7 @@ When showing what's new:
 Every request checks for the latest documentation from GitHub (takes ~0.4s).
 The helper script handles all functionality including on-demand updates.
 
-Execute: ~/.opencode-docs/opencode-docs-helper.sh "$ARGUMENTS"
+Execute: ~/.opencode-docs/opencode-docs-helper.sh $ARGUMENTS
 EOF
 
 echo "✓ Created /docs command"
@@ -325,7 +325,15 @@ else
 fi
 
 echo ""
-echo "Available topics:"
+echo "Official documentation:"
 for f in "$INSTALL_DIR/docs"/*.md; do
 	[ -f "$f" ] && basename "$f" .md;
+done | sort | column -c 60
+
+echo ""
+echo "Additional topics:"
+for f in "$INSTALL_DIR/docs/errata"/*.md; do
+	[ -f "$f" ] || continue
+	name=$(basename "$f" .md)
+	[ ! -f "$INSTALL_DIR/docs/$name.md" ] && echo "$name"
 done | sort | column -c 60
