@@ -7,6 +7,7 @@ INCREMENT_MODE=0
 CUSTOM_DATE=""
 REPO_ROOT=""
 DATE=""
+TAG_MESSAGE=""
 
 # Print usage and exit
 usage() {
@@ -20,6 +21,7 @@ Options:
   -t, --tag       Create a git tag after committing (auto-versioned as YYYY-MM-DD.NNN)
   -i, --increment Increment patch from most recent existing tag
   -d, --date DATE Use specified DATE (YYYY-MM-DD) for tagging
+  -m, --message MESSAGE  Create an annotated tag with the specified message
 
 The script will:
   - Stage all changes in docs/
@@ -105,6 +107,15 @@ parse_args() {
                         exit 1
                         ;;
                 esac
+                ;;
+            -m|--message)
+                if [ $# -lt 2 ] || [ -z "$2" ]; then
+                    echo "Error: -m requires a message argument" >&2
+                    exit 1
+                fi
+                TAG_MESSAGE="$2"
+                CREATE_TAG=1
+                shift 2
                 ;;
             *)
                 echo "Error: Unknown option: $1" >&2
@@ -206,9 +217,16 @@ create_tag() {
     TAG="${DATE}.${patch}"
 
     # Create the tag
-    if ! git tag "$TAG" 2>/dev/null; then
-        echo "Error: Failed to create tag $TAG" >&2
-        return 1
+    if [ -n "$TAG_MESSAGE" ]; then
+        if ! git tag -a "$TAG" -m "$TAG_MESSAGE" 2>/dev/null; then
+            echo "Error: Failed to create tag $TAG" >&2
+            return 1
+        fi
+    else
+        if ! git tag "$TAG" 2>/dev/null; then
+            echo "Error: Failed to create tag $TAG" >&2
+            return 1
+        fi
     fi
 
     echo "Tagged: ${TAG}"
