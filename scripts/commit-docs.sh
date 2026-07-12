@@ -3,6 +3,8 @@ set -eu
 
 # Global state
 CREATE_TAG=0
+INCREMENT_MODE=0
+CUSTOM_DATE=""
 REPO_ROOT=""
 DATE=""
 
@@ -14,8 +16,10 @@ Usage: commit-docs.sh [OPTIONS]
 Automatically commit changes to the docs/ directory with a formatted message.
 
 Options:
-  -h, --help    Show this help message and exit
-  -t, --tag     Create a git tag after committing (auto-versioned as YYYY-MM-DD.NNN)
+  -h, --help      Show this help message and exit
+  -t, --tag       Create a git tag after committing (auto-versioned as YYYY-MM-DD.NNN)
+  -i, --increment Increment patch from most recent existing tag
+  -d, --date DATE Use specified DATE (YYYY-MM-DD) for tagging
 
 The script will:
   - Stage all changes in docs/
@@ -39,16 +43,68 @@ EOF
 }
 
 # Parse command line arguments
-# Returns: sets CREATE_TAG global
+# Returns: sets CREATE_TAG, INCREMENT_MODE, CUSTOM_DATE globals
 parse_args() {
+    EXPLICIT_T=0
     while [ $# -gt 0 ]; do
         case "$1" in
             -h|--help)
                 usage
                 ;;
             -t|--tag)
+                if [ "$INCREMENT_MODE" -eq 1 ] || [ -n "$CUSTOM_DATE" ]; then
+                    echo "Error: -t is redundant when using -i or -d" >&2
+                    exit 1
+                fi
+                EXPLICIT_T=1
                 CREATE_TAG=1
                 shift
+                ;;
+            -i|--increment)
+                if [ "$EXPLICIT_T" -eq 1 ]; then
+                    echo "Error: -i is redundant when using -t" >&2
+                    exit 1
+                fi
+                if [ -n "$CUSTOM_DATE" ]; then
+                    echo "Error: -i and -d are mutually exclusive" >&2
+                    exit 1
+                fi
+                INCREMENT_MODE=1
+                CREATE_TAG=1
+                shift
+                ;;
+            -d|--date)
+                if [ "$EXPLICIT_T" -eq 1 ]; then
+                    echo "Error: -d is redundant when using -t" >&2
+                    exit 1
+                fi
+                if [ "$INCREMENT_MODE" -eq 1 ]; then
+                    echo "Error: -i and -d are mutually exclusive" >&2
+                    exit 1
+                fi
+                if [ $# -lt 2 ] || [ -z "$2" ]; then
+                    echo "Error: -d requires a date argument (YYYY-MM-DD)" >&2
+                    exit 1
+                fi
+                # Validate YYYY-MM-DD format
+                case "$2" in
+                    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])
+                        month="$(printf '%s' "$2" | cut -d- -f2)"
+                        day="$(printf '%s' "$2" | cut -d- -f3)"
+                        if [ "$month" -ge 1 ] && [ "$month" -le 12 ] && [ "$day" -ge 1 ] && [ "$day" -le 31 ]; then
+                            CUSTOM_DATE="$2"
+                            CREATE_TAG=1
+                            shift 2
+                        else
+                            echo "Error: Invalid date: $2 (must be valid YYYY-MM-DD)" >&2
+                            exit 1
+                        fi
+                        ;;
+                    *)
+                        echo "Error: Invalid date format: $2 (must be YYYY-MM-DD)" >&2
+                        exit 1
+                        ;;
+                esac
                 ;;
             *)
                 echo "Error: Unknown option: $1" >&2
@@ -174,6 +230,24 @@ main() {
 
     # Parse arguments
     parse_args "$@"
+
+    # --- Validate arguments ---
+    if [ "$INCREMENT_MODE" -eq 1 ] && [ -n "$CUSTOM_DATE" ]; then
+        echo "Error: -i and -d are mutually exclusive" >&2
+        exit 1
+    fi
+
+    # --- Apply tagging mode ---
+    if [ -n "$CUSTOM_DATE" ]; then
+        DATE="$CUSTOM_DATE"
+    elif [ "$INCREMENT_MODE" -eq 1 ]; then
+        LAST_TAG="$(git tag --sort=-v:refname | head -1 2>/dev/null)"
+        if [ -z "$LAST_TAG" ]; then
+            echo "Error: No existing tags to increment from. Use -t to create the first tag." >&2
+            exit 1
+        fi
+        DATE="${LAST_TAG%.*}"
+    fi
 
     # --- Commit phase ---
     if has_docs_changes; then
