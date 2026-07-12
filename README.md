@@ -73,6 +73,30 @@ The mirror covers all OpenCode documentation including:
 
 Run `/docs` to see the full list of available topics.
 
+## Gap Documentation
+
+In addition to official docs, the repository includes **gap documentation** — supplementary documentation covering undocumented features, corrections, and gaps in the official OpenCode documentation.
+
+### How It Works
+
+When you run `/docs <topic>`, gap documentation from `docs/errata/` is automatically merged with official content. Official documentation is shown first, followed by a separator header, then the supplementary content:
+
+```
+================================================================================
+SUPPLEMENTARY DOCUMENTATION (ERRATA)
+================================================================================
+The following content provides additional details, corrections, and
+undocumented features not covered in the official OpenCode documentation above.
+This supplementary material is generated through automated analysis of the
+OpenCode source code. Accuracy is best-effort and content may reflect behaviors
+that are experimental, internal, or subject to change.
+================================================================================
+```
+
+Some topics exist only in gap documentation (no official doc exists for them). These appear as "Additional topics" when listing documentation with `/docs`.
+
+Gap documentation is created through automated analysis of the OpenCode source code.
+
 ## How Updates Work
 
 - When you use `/docs`, it checks for updates from Codeberg
