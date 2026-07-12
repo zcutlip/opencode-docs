@@ -231,14 +231,14 @@ echo "Setting up OpenCode Docs v0.4.0..."
 
 # Copy helper script from template
 echo "Installing helper script..."
-if [[ -f "$INSTALL_DIR/scripts/opencode-docs-helper.sh.template" ]]; then
-    cp "$INSTALL_DIR/scripts/opencode-docs-helper.sh.template" "$INSTALL_DIR/opencode-docs-helper.sh"
+if [[ -f "$INSTALL_DIR/scripts/opencode-docs-helper.sh" ]]; then
+    cp "$INSTALL_DIR/scripts/opencode-docs-helper.sh" "$INSTALL_DIR/opencode-docs-helper.sh"
     chmod +x "$INSTALL_DIR/opencode-docs-helper.sh"
     echo "✓ Helper script installed"
 else
     echo "  ⚠️  Template file missing, attempting recovery..."
     # Try to fetch just the template file
-    if curl -fsSL "https://codeberg.org/zcutlip/opencode-docs/raw/branch/$INSTALL_BRANCH/scripts/opencode-docs-helper.sh.template" -o "$INSTALL_DIR/opencode-docs-helper.sh" 2>/dev/null; then
+    if curl -fsSL "https://codeberg.org/zcutlip/opencode-docs/raw/branch/$INSTALL_BRANCH/scripts/opencode-docs-helper.sh" -o "$INSTALL_DIR/opencode-docs-helper.sh" 2>/dev/null; then
         chmod +x "$INSTALL_DIR/opencode-docs-helper.sh"
         echo "  ✓ Helper script downloaded directly"
     else
