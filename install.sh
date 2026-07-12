@@ -20,19 +20,6 @@ for arg in "$@"; do
     esac
 done
 
-# Detect OS type
-if [[ "$OSTYPE" == "darwin"* ]]; then
-    OS_TYPE="macos"
-    echo "✓ Detected macOS"
-elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
-    OS_TYPE="linux"
-    echo "✓ Detected Linux"
-else
-    echo "❌ Error: Unsupported OS type: $OSTYPE"
-    echo "This installer supports macOS and Linux only"
-    exit 1
-fi
-
 # Check dependencies
 echo "Checking dependencies..."
 for cmd in git jq curl; do
@@ -51,7 +38,8 @@ safe_git_update() {
     cd "$repo_dir"
 
     # Get current branch
-    local current_branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+    local current_branch
+	current_branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
 
     # Determine which branch to use - always use installer's target branch
     local target_branch="$INSTALL_BRANCH"
@@ -96,14 +84,16 @@ safe_git_update() {
         local needs_user_confirmation=false
 
         # Check for merge conflicts (but ignore conflicts on docs_manifest.json - that's expected)
-        local non_manifest_conflicts=$(git status --porcelain | grep "^UU\|^AA\|^DD" | grep -v "docs/docs_manifest.json" 2>/dev/null)
+        local non_manifest_conflicts
+		non_manifest_conflicts=$(git status --porcelain | grep "^UU\|^AA\|^DD" | grep -v "docs/docs_manifest.json" 2>/dev/null)
         if [[ -n "$non_manifest_conflicts" ]]; then
             has_conflicts=true
             needs_user_confirmation=true
         fi
 
         # Check for uncommitted changes (but ignore docs_manifest.json - that's expected)
-        local non_manifest_changes=$(git status --porcelain | grep -v "docs/docs_manifest.json" 2>/dev/null)
+        local non_manifest_changes
+		non_manifest_changes=$(git status --porcelain | grep -v "docs/docs_manifest.json" 2>/dev/null)
         if [[ -n "$non_manifest_changes" ]]; then
             has_local_changes=true
             needs_user_confirmation=true
@@ -145,9 +135,11 @@ safe_git_update() {
         echo "  Proceeding with clean installation..."
     else
         # If only manifest changes/conflicts (or no changes), proceed silently
-        local manifest_only_changes=$(git status --porcelain | grep "docs/docs_manifest.json" 2>/dev/null)
+        local manifest_only_changes
+		manifest_only_changes=$(git status --porcelain | grep "docs/docs_manifest.json" 2>/dev/null)
         if [[ -n "$manifest_only_changes" ]]; then
-            local conflict_type=$(echo "$manifest_only_changes" | grep "^UU")
+            local conflict_type
+			conflict_type=$(echo "$manifest_only_changes" | grep "^UU")
             if [[ -n "$conflict_type" ]]; then
                 echo "  Resolving manifest file conflicts automatically..."
             else
@@ -334,4 +326,6 @@ fi
 
 echo ""
 echo "Available topics:"
-ls "$INSTALL_DIR/docs" | grep '\.md$' | sed 's/\.md$//' | sort | column -c 60
+for f in "$INSTALL_DIR/docs"/*.md; do
+	[ -f "$f" ] && basename "$f" .md;
+done | sort | column -c 60
