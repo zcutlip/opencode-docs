@@ -277,14 +277,6 @@ list_docs() {
     echo "Usage: /docs <topic> or /docs -t to check freshness"
 }
 
-# Function for hook check (auto-update)
-hook_check() {
-    # This is now just a passthrough since auto_update handles everything
-    # Note: We could potentially start a background fetch here for parallelization,
-    # but since git fetch only takes ~0.37s, the complexity isn't worth it
-    exit 0
-}
-
 # Function to show what's new (simplified version)
 whats_new() {
     # Temporarily disable strict error handling for this function
@@ -409,7 +401,7 @@ case "${1:-}" in
         fi
         ;;
     hook-check)
-        hook_check
+        exit 0
         ;;
     uninstall)
         uninstall
