@@ -5,13 +5,24 @@
 After reading this document, confirm to the user you read it with a 1-2 sentence summary.
 
 ## Overview
-Provides offline documentation for the OpenCode agent harness. In addition to official documentatation, it also provides errata, or gap documentation to addresses aspects of OpenCode that are not described in the official docs or where the docs are incorrect.
+Provides offline documentation for the OpenCode agent harness. Gap documentation covers aspects of OpenCode that aren't described in official docs or where the docs are incorrect. When users run `/docs <topic>`, gap documentation is transparently merged with any official content — they don't need to know it exists.
 
 Documenation layout
 ```
 ./docs       <--official documentation
-├── errata/  >--gap documentation
+├── errata/  <--gap documentation
 ```
+
+### How Gap Documentation Resolves
+
+The `/docs` command transparently merges gap documentation with official content:
+
+- When you run `/docs <topic>`, the helper script checks both `docs/<topic>.md` and `docs/errata/<topic>.md`
+- If both exist, official content is shown first, followed by a separator header, then the supplementary gap documentation
+- If only gap documentation exists (no official doc), it displays with a header noting it's supplementary content
+- Topic listings show official docs first, then gap-only topics as "Additional topics"
+
+Users don't need to know gap documentation exists — they simply get the complete picture when using `/docs`.
 
 ## Recurring Issues
 
