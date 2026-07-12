@@ -25,7 +25,7 @@ Thumbs.db
 .opencode/settings.local.json
 .last_pull
 .last_check
-opencode-docs-helper.sh
+/opencode-docs-helper.sh
 docs/errata/verification
 
 # Test files
