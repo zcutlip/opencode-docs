@@ -241,7 +241,8 @@ main() {
     if [ -n "$CUSTOM_DATE" ]; then
         DATE="$CUSTOM_DATE"
     elif [ "$INCREMENT_MODE" -eq 1 ]; then
-        LAST_TAG="$(git tag --sort=-v:refname | head -1 2>/dev/null)"
+        # Filter to date-formatted tags only (exclude version tags like v0.3.3)
+        LAST_TAG="$(git tag --sort=-v:refname | grep '^[0-9]' | head -1 2>/dev/null)"
         if [ -z "$LAST_TAG" ]; then
             echo "Error: No existing tags to increment from. Use -t to create the first tag." >&2
             exit 1
