@@ -240,10 +240,22 @@ searched: config.md — `policies` documented at lines 393-408; all other sub-ke
 
 ---
 
-## Undocumented Provider Model Filters: `whitelist` and `blacklist`
+## Corrections: Provider Model Filters (`whitelist` and `blacklist`)
 
-Control which models a provider exposes by filtering them by model ID. This is
-useful when a provider returns many models and you only want a subset.
+The official docs document `whitelist` and `blacklist` as provider-level
+filtering options in `providers.md:46-78` ("Hiding models"), describing their
+basic function. However, several behavioral details are omitted:
+
+- **Exact string matching.** The docs state "Both options take an array of model
+  IDs" without specifying how matching works. In practice, matching is done by
+  exact string comparison (`Array.includes()`), not by glob or pattern matching.
+  An entry of `"gpt-4*"` would match only a model whose literal ID is `"gpt-4*"`,
+  not `"gpt-4-turbo"`.
+
+- **Blacklist takes precedence.** The docs say "whitelist narrows the set, then
+  blacklist removes entries from it," which implies precedence but does not
+  explicitly state that models in the blacklist are excluded even if they match
+  the whitelist. This matters when both lists are combined.
 
 ```json title="opencode.json"
 {
@@ -259,15 +271,10 @@ useful when a provider returns many models and you only want a subset.
 
 - `whitelist` — Only models with these exact IDs are shown (allowlist).
 - `blacklist` — Models with these exact IDs are hidden (denylist).
+- When both are set, blacklist entries are excluded even if they appear in
+  the whitelist.
 
-Each entry must be the complete model ID — matching is done by exact string
-comparison (`Array.includes()`), not by glob or pattern matching. An entry of
-`"gpt-4*"` would match only a model whose literal ID is `"gpt-4*"`, not
-`"gpt-4-turbo"`. When both are set, `blacklist` takes precedence (models in
-the blacklist are excluded even if they match the whitelist).
-
-(source: packages/opencode/src/provider/provider.ts:1349-1350;
-searched: config.md, providers.md — not found in any)
+(source: packages/opencode/src/provider/provider.ts:1628-1629)
 
 ---
 
@@ -447,3 +454,238 @@ the runtime uses an internal heuristic that varies based on model context
 limits.
 
 (source: packages/core/src/v1/config/config.ts:161-163)
+
+---
+
+## Undocumented Per-Model Config: `cost`
+
+The official docs document `limit` as a per-model config (providers.md:2477-2478),
+but omit the `cost` field entirely. Per-model cost configuration lets OpenCode
+track token spend accurately, including cache hits and context-over-200k pricing
+tiers used by providers like Anthropic and OpenAI.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "anthropic": {
+      "models": {
+        "claude-sonnet-4-5-20250929": {
+          "cost": {
+            "input": 3.0,
+            "output": 15.0,
+            "cache_read": 0.30,
+            "cache_write": 3.75,
+            "context_over_200k": {
+              "input": 6.0,
+              "output": 22.50,
+              "cache_read": 0.60,
+              "cache_write": 7.50
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `input` | number | Cost per million input tokens (required) |
+| `output` | number | Cost per million output tokens (required) |
+| `cache_read` | number (optional) | Cost per million cached input tokens |
+| `cache_write` | number (optional) | Cost per million cache write tokens |
+| `context_over_200k` | object (optional) | Separate pricing tier for contexts exceeding ~200K tokens; same sub-fields as the top-level cost |
+
+When `cost` is configured, OpenCode displays estimated token spend in verbose
+output and can enforce budget limits. Standard providers pull these values from
+models.dev automatically — you only need `cost` for custom or local providers
+where default pricing is not available.
+
+(source: packages/core/src/v1/config/provider.ts:25-39;
+searched: config.md, providers.md, models.md — not found in any)
+
+---
+
+## Undocumented Per-Model Config: `headers`
+
+Configure custom HTTP headers per model, separate from provider-level headers.
+Useful when different models behind the same provider need different
+authentication or routing headers.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "openai": {
+      "models": {
+        "gpt-5": {
+          "headers": {
+            "X-Routing-Pool": "standard",
+            "X-User-ID": "{env:USER_ID}"
+          }
+        },
+        "gpt-5-pro": {
+          "headers": {
+            "X-Routing-Pool": "premium"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+These are merged with any provider-level `options.headers`. If the same header
+key appears at both levels, the per-model value wins.
+
+(source: packages/core/src/v1/config/provider.ts:62;
+searched: config.md, providers.md, models.md — not found in any)
+
+---
+
+## Undocumented Per-Model Config: `modalities` and `interleaved`
+
+Control which content types a model supports and how reasoning output is
+structured. These are normally auto-detected for standard providers but may need
+explicit configuration for custom or local models.
+
+### `modalities`
+
+Declare which input and output content types a model supports:
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "my-provider": {
+      "models": {
+        "vision-model": {
+          "modalities": {
+            "input": ["text", "image"],
+            "output": ["text"]
+          }
+        },
+        "audio-model": {
+          "modalities": {
+            "input": ["text", "audio"],
+            "output": ["text", "audio"]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Valid modality values: `"text"`, `"audio"`, `"image"`, `"video"`, `"pdf"`.
+
+### `interleaved`
+
+Control interleaved reasoning output — where the model streams reasoning
+content interleaved with final text. Relevant for reasoning-capable models.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "openai": {
+      "models": {
+        "gpt-5": {
+          "interleaved": {
+            "field": "reasoning"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Accepted values:
+- `true` — Enable interleaved reasoning using the default field
+- `{ "field": "reasoning" }` — Use the `reasoning` field
+- `{ "field": "reasoning_content" }` — Use `reasoning_content`
+- `{ "field": "reasoning_details" }` — Use `reasoning_details`
+
+(source: packages/core/src/v1/config/provider.ts:17-55;
+searched: config.md, providers.md, models.md — not found in any)
+
+---
+
+## Per-Model Capability Flags (`attachment`, `reasoning`, `temperature`, `tool_call`)
+
+The per-model schema defines several boolean capability flags. These are
+normally set internally for standard providers but can be overridden per model
+in your config.
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "my-local-provider": {
+      "models": {
+        "my-model": {
+          "attachment": true,
+          "reasoning": false,
+          "temperature": false,
+          "tool_call": true
+        }
+      }
+    }
+  }
+}
+```
+
+| Flag | Effect |
+|------|--------|
+| `attachment` | Model supports image/file attachments |
+| `reasoning` | Model supports extended thinking / reasoning |
+| `temperature` | Model supports temperature parameter |
+| `tool_call` | Model supports tool/function calling |
+
+Setting a flag to `false` disables the corresponding feature even if the model
+technically supports it. Useful for constraining behavior without changing the
+model ID.
+
+(source: packages/core/src/v1/config/provider.ts:13-16;
+searched: config.md, providers.md, models.md — not found in any)
+
+---
+
+## Correction: `limit` Has `input` in Addition to `context` and `output`
+
+The official docs (providers.md:2477-2478) document `limit.context` and
+`limit.output` as per-model configuration fields, but the schema defines three
+fields:
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "my-provider": {
+      "models": {
+        "my-model": {
+          "limit": {
+            "context": 200000,
+            "input": 180000,
+            "output": 65536
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+- `context` — Total context window size (input + output combined).
+- `input` (optional) — Separate limit for input/prompt tokens. When set, the
+  model cannot receive more than this many tokens regardless of the context
+  window.
+- `output` — Maximum tokens the model can generate.
+
+When `input` is not set, the input limit is effectively `context - output`.
+
+(source: packages/core/src/v1/config/provider.ts:41-47;
+searched: providers.md — `context` and `output` documented at lines 2477-2478, `input` not mentioned)

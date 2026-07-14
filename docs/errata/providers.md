@@ -162,6 +162,149 @@ The `responsesWebSocket` function is exported from the provider for use with Web
 
 ---
 
+## Undocumented Config: GitHub Copilot `endpoint` and `providerOptions`
+
+The official docs (providers.md lines 1069-1101) cover only the OAuth auth flow for GitHub Copilot. The source provider at `packages/llm/src/providers/github-copilot.ts` defines two additional config options:
+
+**`endpoint`** — Override the API selection between Chat Completions and Responses:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "github-copilot": {
+      "options": {
+        "baseURL": "https://api.githubcopilot.com",
+        "endpoint": "responses"
+      }
+    }
+  }
+}
+```
+
+Values: `"chat"` | `"responses"`. When omitted, OpenCode auto-selects based on model ID: GPT-5+ models use the Responses API, GPT-5-mini and older GPT models use Chat Completions (`shouldUseResponsesApi` at line 19-25). Setting `endpoint` overrides this auto-detection entirely.
+
+**`providerOptions`** — OpenAI-specific provider options (reasoning, service tier, response includes). Uses the `OpenAIProviderOptionsInput` type with the same sub-options documented in the OpenAI `providerOptions` section above (reasoningEffort, serviceTier, store, include, textVerbosity, etc.).
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "github-copilot": {
+      "options": {
+        "providerOptions": {
+          "openai": {
+            "reasoningEffort": "high"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+(source: packages/llm/src/providers/github-copilot.ts:15, packages/llm/src/providers/github-copilot.ts:16, packages/llm/src/providers/github-copilot.ts:19-25, packages/llm/src/providers/github-copilot.ts:27)
+
+(searched: providers.md, config.md - "github-copilot endpoint", "github-copilot providerOptions" not found in any)
+
+---
+
+## Undocumented Config: OpenRouter `providerOptions`
+
+The official docs (providers.md lines 1752-1787) show model-level `provider` ordering options (order, allow_fallbacks) but do not document the provider-level `providerOptions` with OpenRouter-specific fields defined in `OpenRouterOptions`:
+
+**`providerOptions.openrouter`** — OpenRouter-specific request options:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "openrouter": {
+      "options": {
+        "providerOptions": {
+          "openrouter": {
+            "usage": true,
+            "reasoning": { "best_of": 3 },
+            "promptCacheKey": "my-cache-key"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `usage` | `boolean` \| `object` | When `true`, sets `usage: { include: true }`. When an object, passed directly as the `usage` field in the request body |
+| `reasoning` | `object` | Controls OpenRouter reasoning features. Passed as-is in the request body |
+| `promptCacheKey` | `string` | Sets the `prompt_cache_key` request parameter for prompt caching |
+
+These are injected directly into the OpenRouter request body at the protocol level (see `bodyOptions` function at lines 56-67), alongside the standard OpenAI Chat body fields.
+
+(source: packages/llm/src/providers/openrouter.ts:16-21, packages/llm/src/providers/openrouter.ts:23-25, packages/llm/src/providers/openrouter.ts:29-31, packages/llm/src/providers/openrouter.ts:56-67)
+
+(searched: providers.md, config.md - "openrouter usage", "openrouter reasoning", "promptCacheKey", "prompt_cache_key" not found in any)
+
+---
+
+## Undocumented Config: Amazon Bedrock `apiKey`, `headers`, `credentials`
+
+The official docs (providers.md lines 245-248) list three config options for Amazon Bedrock: `region`, `profile`, and `endpoint`. The source provider's `Config` type defines several undocumented options:
+
+**Available source-level options:**
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `region` | `string` | AWS region (documented, defaults to `us-east-1`) |
+| `baseURL` | `string` | Full endpoint URL (documented as `endpoint` alias) |
+| `apiKey` | `string` | Bearer API key — switches auth to `Auth.bearer()` instead of SigV4 signing |
+| `headers` | `Record<string, string>` | Custom request headers |
+| `credentials` | `BedrockCredentials` | Direct SigV4 credentials with `accessKeyId`, `secretAccessKey`, `region`, and optional `sessionToken` |
+
+**Auth behavior (line 29):** When `apiKey` is set, the provider uses bearer token auth (`Auth.bearer`). When `credentials` is set (with `accessKeyId`/`secretAccessKey`), SigV4 signing is used with `AwsV4Signer`. When neither is set, auth falls back through the chain (bearer token, then AWS credential chain via env vars).
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "amazon-bedrock": {
+      "options": {
+        "region": "us-west-2",
+        "apiKey": "{env:AWS_BEARER_TOKEN_BEDROCK}"
+      }
+    }
+  }
+}
+```
+
+Or with direct AWS credentials:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "amazon-bedrock": {
+      "options": {
+        "credentials": {
+          "accessKeyId": "{env:AWS_ACCESS_KEY_ID}",
+          "secretAccessKey": "{env:AWS_SECRET_ACCESS_KEY}",
+          "region": "us-east-1"
+        }
+      }
+    }
+  }
+}
+```
+
+**Correction: `profile` option.** The docs list `profile` as a config option, but the source-level `Config` type does not include it. The AWS SDK profile is resolved through the environment variable `AWS_PROFILE` or the default credential chain, not through the provider options.
+
+(source: packages/llm/src/providers/amazon-bedrock.ts:9-17, packages/llm/src/providers/amazon-bedrock.ts:29, packages/llm/src/protocols/utils/bedrock-auth.ts:13-18)
+
+(searched: providers.md, config.md - "amazon-bedrock apiKey", "amazon-bedrock headers", "amazon-bedrock credentials", "SigV4" not found in any)
+
+---
+
 ## Undocumented Built-in: `openai-compatible` Provider
 
 The source at `packages/llm/src/providers/openai-compatible.ts` defines a built-in `openai-compatible` provider ID. This is the base provider that powers all OpenAI-compatible profiles (Baseten, Cerebras, DeepSeek, etc.) through the `openai-compatible-profile.ts` registry.
@@ -210,9 +353,9 @@ The official docs cover creating custom OpenAI-compatible providers using the `@
 
 ---
 
-## Correction: Provider Architecture in Docs
+## Correction: Provider Architecture and xAI Dual-Nature
 
-The official docs at `providers.md` line 4 state OpenCode supports "**75+ LLM providers**" through the AI SDK and Models.dev. This is accurate for the number of providers available through the credential system, but the source code has two distinct provider tiers that are not distinguished in the docs:
+The official docs at `providers.md` line 4 state OpenCode supports "**75+ LLM providers**" through the AI SDK and Models.dev. This is accurate for the number of providers available through the credential system, but the source code has three distinct provider tiers that are not distinguished in the docs:
 
 1. **First-class providers** (10 source modules in `packages/llm/src/providers/`): `anthropic`, `openai`, `google`, `azure`, `amazon-bedrock`, `xai`, `openrouter`, `github-copilot`, `cloudflare-ai-gateway`/`cloudflare-workers-ai`, `openai-compatible`. These have dedicated route configuration, custom auth handling, and provider-specific options.
 
@@ -220,4 +363,8 @@ The official docs at `providers.md` line 4 state OpenCode supports "**75+ LLM pr
 
 3. **NPM-based custom providers** (documented in the "Custom provider" section): Any OpenAI-compatible provider added via the `/connect` "Other" flow with `@ai-sdk/openai-compatible` npm package.
 
-The docs treat all providers as equivalent, but the first-class providers offer configuration options (like `queryParams`, `providerOptions`, `resourceName`, `region`, `headers`) that profile-based and custom providers do not support at the source level.
+**xAI dual-nature:** xAI appears in both tiers — it has its own dedicated module (`packages/llm/src/providers/xai.ts`) with dual-route support (Responses + Chat Completions, line 15), its own auth handling (`XAI_API_KEY` env var), AND is listed in `openai-compatible-profile.ts` with a default base URL. When configured through the dedicated module (via `opencode.json`), xAI supports route auto-selection. When accessed through the profile, it uses the generic `OpenAICompatibleChat` protocol.
+
+The docs treat all providers as equivalent, but the first-class providers offer configuration options (like `queryParams`, `providerOptions`, `resourceName`, `region`, `headers`, `endpoint`) that profile-based and custom providers do not support at the source level.
+
+(source: packages/llm/src/providers/xai.ts:10-13, packages/llm/src/providers/xai.ts:15, packages/llm/src/providers/openai-compatible-profile.ts:7-15)

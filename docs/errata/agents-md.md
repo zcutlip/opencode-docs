@@ -49,7 +49,7 @@ Instructions from: docs/guidelines.md
 
 **System prompt assembly order:**
 
-The full system prompt is assembled in this specific order (prompt.ts:1366):
+The full system prompt is assembled in this specific order (prompt.ts:1264):
 
 ```js
 const system = [
@@ -60,7 +60,7 @@ const system = [
 ]
 ```
 
-1. **Environment info** — model name, working directory, git worktree, platform, date (system.ts:58-74)
+1. **Environment info** — model name, working directory, git worktree, platform, date (system.ts:60-75)
 2. **Instructions** — all instruction files from AGENTS.md, CLAUDE.md, CONTEXT.md, and the `instructions` config array
 3. **MCP instructions** (if any) — MCP server tool descriptions
 4. **Skills** (if available and not disabled by permissions) — available skill descriptions in verbose format
@@ -69,7 +69,7 @@ This means user-provided instruction files appear **before** MCP instructions an
 
 This assembly behavior is not described in any of the official docs, though the features that feed into it (AGENTS.md locations, `instructions` config array) are documented individually.
 
-(source: packages/opencode/src/session/prompt.ts:1366-1371, system.ts:58-74; searched: rules.md, agents.md, config.md — not found in any)
+(source: packages/opencode/src/session/prompt.ts:1260-1269, system.ts:60-75; searched: rules.md, agents.md, config.md — not found in any)
 
 ---
 

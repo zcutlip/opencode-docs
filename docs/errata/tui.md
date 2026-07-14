@@ -3,45 +3,8 @@
 This document corrects inaccuracies in the official TUI documentation and documents
 features present in OpenCode's TUI that are not covered in `tui.md`, `keybinds.md`,
 or `config.md`. The TUI is far richer than the docs describe — several major UI
-components, environment variables, and persistent settings are entirely absent from
-the official documentation.
-
----
-
-## Correction: Command Palette Keybind
-
-Official docs state: "You can customize various aspects of the TUI view using the
-command palette (`ctrl+x h` or `/help`)." (source: `docs/tui.md:388`)
-
-This is incorrect on two counts:
-
-1. **`ctrl+x h`** opens the **help dialog** (`DialogHelp`), not the command palette.
-   The help dialog itself tells users: "Press Ctrl+P to see all available actions
-   and commands in any context."
-   (source: `packages/tui/src/ui/dialog-help.tsx:30`)
-
-2. **`/help`** also opens the help dialog, not the command palette. The slash command
-   registration is at `app.tsx:627-631`.
-   (source: `packages/tui/src/app.tsx:627-631`)
-
-The actual keybind for the command palette is **`Ctrl+P`** (the `command_list`
-keybind). It opens a searchable dialog showing all available actions and commands
-across every context.
-
-```bash
-# Open command palette
-Ctrl+P
-
-# Open help dialog (different from command palette)
-Ctrl+X H
-# or
-/help
-```
-
-(source: `packages/tui/src/component/command-palette.tsx:155`,
-`packages/tui/src/config/keybind.ts:94-100`)
-
-(searched: tui.md, keybinds.md, config.md — found in tui.md but with wrong keybind)
+components, environment variables, command palette settings, and slash commands are
+entirely absent from the official documentation.
 
 ---
 
@@ -71,13 +34,16 @@ The sidebar has six tabs, each implemented as an internal TUI plugin:
 - It is **hidden in child sessions** (subagent sessions)
 - Its width is **fixed at 42 characters** and is not user-configurable
 - Toggle with `sidebar_toggle` keybind (default: `<leader>b` / `Ctrl+X B`)
+- The sidebar state (`"auto"` or `"hide"`) is persistent, stored in the local
+  key-value store under the key `sidebar`
 
 ```json
 // keybinds.md sidebar_toggle default
 "sidebar_toggle": "<leader>b"
 ```
 
-(source: `packages/tui/src/routes/session/index.tsx:169-177`,
+(source: `packages/tui/src/routes/session/index.tsx:249-251, 667-677`,
+`packages/tui/src/routes/session/sidebar.tsx:12`,
 `packages/tui/src/feature-plugins/builtins.ts:17-27`)
 
 (searched: tui.md, keybinds.md, config.md — sidebar_toggle listed as keybind only,
@@ -114,10 +80,58 @@ To enable it, assign a keybind in `tui.json`:
 }
 ```
 
-(source: `packages/tui/src/routes/session/index.tsx:164`,
-`docs/keybinds.md:12`)
+(source: `packages/tui/src/routes/session/index.tsx:258, 728-733`,
+`docs/keybinds.md:27`)
 
 (searched: tui.md, keybinds.md, config.md — keybind listed but feature not described)
+
+---
+
+## Undocumented Command Palette Settings
+
+The official docs only mention "username display" as a command palette toggle
+(`tui.md:417-422`), but the command palette (`Ctrl+P`) exposes a wide range of
+persistent settings across the "System" and "Session" categories. All of these
+persist across TUI restarts in the local key-value store.
+
+### System toggles (accessible anywhere)
+
+| Setting | KV Key | Default | Command Palette Name |
+|---------|--------|---------|---------------------|
+| Terminal title updates | `terminal_title_enabled` | `true` | Enable/Disable terminal title |
+| Animations (spinners, etc.) | `animations_enabled` | `true` | Enable/Disable animations |
+| File context in prompts | `file_context_enabled` | `true` | Enable/Disable file context |
+| Diff word wrapping | `diff_wrap_mode` | `"word"` | Enable/Disable diff wrapping |
+| Paste summary (large paste detection) | `paste_summary_enabled` | varies (config-dependent) | Enable/Disable paste summary |
+| Session directory filtering | `session_directory_filter_enabled` | `true` | Enable/Disable session directory filtering |
+| Auto-approve permissions | (local state) | varies | Enable/Disable auto-approve permissions |
+
+(source: `packages/tui/src/app.tsx:881-954`)
+
+### Session toggles (session view only)
+
+| Setting | Command Palette Name | Default |
+|---------|----------------------|---------|
+| Sidebar visibility | Hide/Show sidebar | Auto (appears >120 chars) |
+| Code concealment | Enable/Disable code concealment | Off |
+| Message timestamps | Hide/Show timestamps | Hidden |
+| Thinking blocks | Collapse/Expand thinking | Collapsed |
+| Tool execution details | Hide/Show tool details | Shown |
+| Scrollbar | Toggle session scrollbar | Hidden |
+| Generic tool output | Hide/Show generic tool output | Shown |
+
+(source: `packages/tui/src/routes/session/index.tsx:667-744`)
+
+### Username display
+
+Toggle whether your username appears in chat messages. Access through the command
+palette: search for "username" or "hide username". The setting persists
+automatically across TUI sessions.
+
+(source: `docs/keybinds.md:417-422`,
+`packages/tui/src/context/sync.tsx:155`)
+
+(searched: tui.md — only username display mentioned; all other settings undocumented)
 
 ---
 
@@ -137,8 +151,8 @@ scrolling behavior is preserved.
 export OPENCODE_DISABLE_MOUSE=1
 ```
 
-(source: `packages/tui/src/app.tsx:68`,
-`packages/core/src/flag/flag.ts:46`)
+(source: `packages/tui/src/app.tsx:202`,
+`packages/core/src/flag/flag.ts:30`)
 
 ### `OPENCODE_DISABLE_TERMINAL_TITLE`
 
@@ -150,8 +164,8 @@ OpenCode sets the terminal title to "OpenCode" on the home screen and
 export OPENCODE_DISABLE_TERMINAL_TITLE=1
 ```
 
-(source: `packages/tui/src/app.tsx:304`,
-`packages/core/src/flag/flag.ts:38`)
+(source: `packages/tui/src/app.tsx:454`,
+`packages/core/src/flag/flag.ts:26`)
 
 ### `OPENCODE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT`
 
@@ -172,10 +186,9 @@ This flag also affects how `Ctrl+C` behaves while a selection is active:
 - With the flag enabled: `Ctrl+C` copies the selection and dismisses it
 - With the flag disabled: no special handling for selection dismissal
 
-(source: `packages/tui/src/app.tsx:256-264`,
-`packages/tui/src/app.tsx:842-849`,
-`packages/tui/src/ui/dialog.tsx:165-173`,
-`packages/core/src/flag/flag.ts:65-66`)
+(source: `packages/tui/src/app.tsx:426, 445, 1094, 1102`,
+`packages/tui/src/ui/dialog.tsx:188, 206, 209, 213`,
+`packages/core/src/flag/flag.ts:43-44`)
 
 (searched: tui.md, keybinds.md, config.md — not found in any; cli.md has table entries but lacks behavioral documentation)
 
@@ -191,16 +204,16 @@ This is an automatic behavior with no user-facing configuration (aside from
 |-------|----------------|
 | Home | `OpenCode` |
 | Session (default title) | `OpenCode` |
-| Session (custom title) | `OC &#124; {title}` (truncated to 40 chars) |
-| Plugin route | `OC &#124; {plugin id}` |
+| Session (custom title) | `OC | {title}` (truncated to 40 chars) |
+| Plugin route | `OC | {plugin id}` |
 
 The title update behavior also respects a persistent KV setting
-`terminal_title_enabled` (default `true`), so it can be toggled at runtime without
-an environment variable.
+`terminal_title_enabled` (default `true`), so it can be toggled at runtime
+through the command palette without an environment variable.
 
-(source: `packages/tui/src/app.tsx:300-326`)
+(source: `packages/tui/src/app.tsx:447-476, 881-890`)
 
-(searched: tui.md, keybinds.md, config.md, cli.md — not found in any; needs re-verification against cli.md)
+(searched: tui.md, keybinds.md, config.md, cli.md — not found in any)
 
 ---
 
@@ -299,7 +312,7 @@ session is unpinned, its slot becomes available for reassignment.
 
 ## Undocumented Slash Commands
 
-Four slash commands are absent from the slash commands list in `tui.md`.
+The following slash commands are absent from the commands list in `tui.md`.
 
 ### `/timeline`
 
@@ -311,26 +324,27 @@ Jump to specific messages in the conversation timeline.
 
 **Keybind:** `ctrl+x g` (session_timeline)
 
-(source: `packages/tui/src/routes/session/index.tsx:445-449`,
+(source: `packages/tui/src/routes/session/index.tsx:514-530`,
 `packages/tui/src/feature-plugins/home/tips-view.tsx:140`)
 
 ### `/status`
 
 Display system status information including connected MCP servers and their
-connection state.
+connection state. Also shows the current agent and model.
 
 ```bash
 /status
 ```
 
-**Keybind:** `ctrl+x s` (status_view)
+**No default keybind.** Available as a command palette entry and via the
+status indicator in the session footer.
 
-(source: `packages/tui/src/routes/session/footer.tsx:85`,
-`packages/tui/src/feature-plugins/home/tips-view.tsx:142`)
+(source: `packages/tui/src/app.tsx:764-770`,
+`packages/tui/src/routes/session/footer.tsx:85`)
 
 ### `/rename`
 
-Rename the current session.
+Rename the current session. Opens a rename dialog.
 
 ```bash
 /rename
@@ -338,6 +352,47 @@ Rename the current session.
 
 **Keybind:** `session_rename` (default: `ctrl+r`)
 
-(source: `packages/tui/src/config/keybind.ts:92`,
-`packages/tui/src/routes/session/index.tsx:501-504`)
+(source: `packages/tui/src/routes/session/index.tsx:500-508`,
+`packages/tui/src/config/keybind.ts:92`)
+
+### `/fork`
+
+Create a new session starting from the current point or a specific message.
+Uses the same dialog as the session list.
+
+```bash
+/fork
+```
+
+**No default keybind.** Listed as `session_fork: "none"` in keybinds.
+
+(source: `packages/tui/src/routes/session/index.tsx:533-540`,
+`docs/keybinds.md:36`)
+
+### `/debug`
+
+Open the debug information panel showing internal state, sync status, and
+configuration details.
+
+```bash
+/debug
+```
+
+**No default keybind.**
+
+(source: `packages/tui/src/app.tsx:773-779`)
+
+### `/timestamps`
+
+Toggle message timestamp display in the session. Equivalent to the "Show/Hide
+timestamps" command palette entry. Alias: `/toggle-timestamps`.
+
+```bash
+/timestamps
+```
+
+**No default keybind.**
+
+(source: `packages/tui/src/routes/session/index.tsx:689-700`)
+
 (searched: tui.md — not listed in the commands section)
