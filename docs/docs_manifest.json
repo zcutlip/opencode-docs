@@ -15,8 +15,8 @@
     "cli.md": {
       "original_url": "https://opencode.ai/docs/cli",
       "original_md_url": "https://opencode.ai/docs/cli.md",
-      "hash": "d44ae702da0f01f50672eb919914a5d7c96d8a7fe2cea9de63a8ad0bf45e8d7f",
-      "last_updated": "2026-06-09T22:35:54.898139"
+      "hash": "0ecc1310904cdc54d4704f636942c5a17a05c14eeeaec53d08deafd246e806c6",
+      "last_updated": "2026-07-13T21:22:19.772887"
     },
     "commands.md": {
       "original_url": "https://opencode.ai/docs/commands",
@@ -45,8 +45,8 @@
     "enterprise.md": {
       "original_url": "https://opencode.ai/docs/enterprise",
       "original_md_url": "https://opencode.ai/docs/enterprise.md",
-      "hash": "bcdae0040ef65092d92b5991127fb17e076bf99113cf11bb3ad1dd5ba1e7cdfe",
-      "last_updated": "2026-04-03T11:57:01.803873"
+      "hash": "746d137a94848df61b6347b03b7f630b1f9c671034d8a2e48774ab7515acc965",
+      "last_updated": "2026-07-13T21:22:25.967423"
     },
     "formatters.md": {
       "original_url": "https://opencode.ai/docs/formatters",
@@ -69,8 +69,8 @@
     "go.md": {
       "original_url": "https://opencode.ai/docs/go",
       "original_md_url": "https://opencode.ai/docs/go.md",
-      "hash": "4d20fdd5d7e9d3674cb6aece75460ba1d6a52fa2148ae0671f88c1ab363be696",
-      "last_updated": "2026-06-09T22:36:04.906679"
+      "hash": "a36219db16a6abc334b3f86a15f6f76f343d51e691fcfec6a4d8535c110e3f00",
+      "last_updated": "2026-07-13T21:22:30.760688"
     },
     "ide.md": {
       "original_url": "https://opencode.ai/docs/ide",
@@ -81,8 +81,8 @@
     "keybinds.md": {
       "original_url": "https://opencode.ai/docs/keybinds",
       "original_md_url": "https://opencode.ai/docs/keybinds.md",
-      "hash": "c5b14e07278a39a60202d28db093a2590ec37f82b72f5f32c0914b71b61cc64a",
-      "last_updated": "2026-06-09T22:36:06.306815"
+      "hash": "7d1f814c668ca468e0a7b61cadaaa02794fb236c0173073cb258b366fb0a4499",
+      "last_updated": "2026-07-13T21:22:32.888707"
     },
     "lsp.md": {
       "original_url": "https://opencode.ai/docs/lsp",
@@ -93,8 +93,8 @@
     "mcp-servers.md": {
       "original_url": "https://opencode.ai/docs/mcp-servers",
       "original_md_url": "https://opencode.ai/docs/mcp-servers.md",
-      "hash": "b09b30d620384cb89b422132064811be47871ee8c32634a1f366e8abec8fcb9b",
-      "last_updated": "2026-04-03T11:57:15.428007"
+      "hash": "a8c9af4721d0553baa517c4fbd3f064fceadc18bf37bf2def649b5ace3d89d6c",
+      "last_updated": "2026-07-13T21:22:35.947500"
     },
     "models.md": {
       "original_url": "https://opencode.ai/docs/models",
@@ -111,8 +111,8 @@
     "permissions.md": {
       "original_url": "https://opencode.ai/docs/permissions",
       "original_md_url": "https://opencode.ai/docs/permissions.md",
-      "hash": "75a0b2c07390a3c087cefa25c72723f639cdbb07701d995bfdaa41e3eecb0ef4",
-      "last_updated": "2026-05-16T22:52:01.891696"
+      "hash": "f159e9dbcd2a66114e444ff85883f84d2393b3fdc16f88554e4149173e68146d",
+      "last_updated": "2026-07-13T21:22:39.793780"
     },
     "plugins.md": {
       "original_url": "https://opencode.ai/docs/plugins",
@@ -129,8 +129,14 @@
     "providers.md": {
       "original_url": "https://opencode.ai/docs/providers",
       "original_md_url": "https://opencode.ai/docs/providers.md",
-      "hash": "07e9794b7eca3aa8d95d64c8d2372d5765f35efe570305768d34329f97224e60",
-      "last_updated": "2026-06-09T22:36:13.298286"
+      "hash": "7d1dad1d1eb943acdf39a0403280b612fe9ff0a6323cf36745039eb37ace5a89",
+      "last_updated": "2026-07-13T21:22:43.585690"
+    },
+    "references.md": {
+      "original_url": "https://opencode.ai/docs/references",
+      "original_md_url": "https://opencode.ai/docs/references.md",
+      "hash": "6fed8fb784df470d5b02fa56b2e8122f283dafc6fb22651868d0ce208fcb27de",
+      "last_updated": "2026-07-13T21:22:45.290901"
     },
     "rules.md": {
       "original_url": "https://opencode.ai/docs/rules",
@@ -183,8 +189,8 @@
     "tui.md": {
       "original_url": "https://opencode.ai/docs/tui",
       "original_md_url": "https://opencode.ai/docs/tui.md",
-      "hash": "20ffb9d9056bdbd425a7588ee2ace8d831b3eea5a1542fa3bc9b3adb7bd2fd2f",
-      "last_updated": "2026-05-16T22:52:21.045746"
+      "hash": "4c92dd5b78580ca403012b32060d88a5662164b91aa79a16535c81200776939e",
+      "last_updated": "2026-07-13T21:22:56.072780"
     },
     "web.md": {
       "original_url": "https://opencode.ai/docs/web",
@@ -201,59 +207,23 @@
     "zen.md": {
       "original_url": "https://opencode.ai/docs/zen",
       "original_md_url": "https://opencode.ai/docs/zen.md",
-      "hash": "b24a5f1f12aba3f2d16bb5d2b9d79ef8149d25357e01d705479e71f0d4f49b96",
-      "last_updated": "2026-06-09T22:39:53.659526"
+      "hash": "5f483f1c65e176a844d538f78bebd642f112114c7e23f65dbaf097bc4a106ef5",
+      "last_updated": "2026-07-13T21:23:00.168802"
     }
   },
   "fetch_metadata": {
-    "last_fetch_completed": "2026-06-09T22:39:53.663188",
-    "fetch_duration_seconds": 240.506278,
-    "total_pages_discovered": 69,
-    "pages_fetched_successfully": 34,
-    "pages_failed": 35,
-    "failed_pages": [
-      "/docs/uk",
-      "/docs/uk/acp",
-      "/docs/uk/agents",
-      "/docs/uk/cli",
-      "/docs/uk/commands",
-      "/docs/uk/config",
-      "/docs/uk/custom-tools",
-      "/docs/uk/ecosystem",
-      "/docs/uk/enterprise",
-      "/docs/uk/formatters",
-      "/docs/uk/github",
-      "/docs/uk/gitlab",
-      "/docs/uk/go",
-      "/docs/uk/ide",
-      "/docs/uk/keybinds",
-      "/docs/uk/lsp",
-      "/docs/uk/mcp-servers",
-      "/docs/uk/models",
-      "/docs/uk/network",
-      "/docs/uk/permissions",
-      "/docs/uk/plugins",
-      "/docs/uk/policies",
-      "/docs/uk/providers",
-      "/docs/uk/rules",
-      "/docs/uk/sdk",
-      "/docs/uk/server",
-      "/docs/uk/share",
-      "/docs/uk/skills",
-      "/docs/uk/themes",
-      "/docs/uk/tools",
-      "/docs/uk/troubleshooting",
-      "/docs/uk/tui",
-      "/docs/uk/web",
-      "/docs/uk/windows-wsl",
-      "/docs/uk/zen"
-    ],
+    "last_fetch_completed": "2026-07-13T21:23:00.171216",
+    "fetch_duration_seconds": 43.396652,
+    "total_pages_discovered": 35,
+    "pages_fetched_successfully": 35,
+    "pages_failed": 0,
+    "failed_pages": [],
     "sitemap_url": "https://opencode.ai/sitemap.xml",
     "base_url": "https://opencode.ai",
-    "total_files": 34,
+    "total_files": 35,
     "fetch_tool_version": "1.0"
   },
-  "last_updated": "2026-06-09T22:39:53.663235",
+  "last_updated": "2026-07-13T21:23:00.171272",
   "base_url": "https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/docs/",
   "github_repository": "zcutlip/opencode-docs",
   "github_ref": "main",
