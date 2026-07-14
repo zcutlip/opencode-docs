@@ -4,27 +4,29 @@ Analysis of the OpenCode CLI against official docs (`cli.md`, `config.md`, `comm
 
 ---
 
-## Undocumented `tui` Flags: Mini Interface
+## Undocumented `tui` Flags: Mini Interface and Permissions
 
-The `opencode tui` command (and `opencode [project]` default) supports five flags for the mini interactive interface that are absent from the documented flag table.
+The `opencode tui` command (and `opencode [project]` default) supports several flags absent from the documented flag table — both for the mini interactive interface and for permission bypassing.
 
 | Flag | Type | Description |
 | ---- | ---- | ----------- |
 | `--mini` | boolean | Start the minimal interactive interface |
-| `--replay` | boolean | (Inference: replay is enabled by default; flag itself is rejected at runtime) |
+| `--replay` | boolean | (rejected at runtime — replay is enabled by default; use `--no-replay` to disable) |
 | `--no-replay` | boolean | Disable mini session history replay on resume and after resize |
 | `--replay-limit` | number | Cap visible mini replay to the newest N messages |
-| `--demo` | boolean | (Inference: flag has no description string in source; role inferred from plugin hook name) |
+| `--demo` | boolean | (hidden flag, no description in source) |
+| `--yolo` | boolean | (hidden flag, no description — auto-approves all permissions) |
+| `--dangerously-skip-permissions` | boolean | (hidden flag, no description — bypasses permission system entirely) |
 
 ```bash
 opencode --mini
 opencode --mini --replay --replay-limit 50
 ```
 
-The `--mini` flag launches a compact single-pane interface instead of the full TUI layout. (Inference: `--replay`/`--no-replay`/`--replay-limit` likely control whether and how much session history is visually replayed in mini mode after a terminal resize or session resume — the `--replay` flag is hidden and rejected at runtime, while `--no-replay` provides the inverse description. `--demo` likely enables demo-specific interactions through a plugin hook.)
+The `--mini` flag launches a compact single-pane interface instead of the full TUI layout. The `--replay` flag is defined as `hidden: true` with no `describe` field and is explicitly rejected at runtime ("--replay is not supported; replay is enabled by default"). Use `--no-replay` to disable replay. The `--demo` flag is defined as `hidden: true` with no description. The `--yolo` and `--dangerously-skip-permissions` flags are permission-adjacent — see the [permissions errata](/docs/errata/permissions) for details.
 
 (searched: cli.md tui flags table — not found in any)
-(source: packages/opencode/src/cli/cmd/tui.ts:107-124)
+(source: packages/opencode/src/cli/cmd/tui.ts:107-142)
 
 ---
 
@@ -35,12 +37,12 @@ The `opencode attach` command supports the same mini interface flags as the `tui
 | Flag | Type | Description |
 | ---- | ---- | ----------- |
 | `--mini` | boolean | Start the minimal interactive interface |
-| `--replay` | boolean | (Inference: replay is enabled by default; flag itself is rejected at runtime) |
-| `--no-replay` | boolean | Disable mini session history replay on resume |
+| `--replay` | boolean | (rejected at runtime — replay is enabled by default; use `--no-replay` to disable) |
+| `--no-replay` | boolean | Disable mini session history replay on resume and after resize |
 | `--replay-limit` | number | Cap visible mini replay to the newest N messages |
 
 ```bash
-opencode attach http://localhost:4096 --mini --replay
+opencode attach http://localhost:4096 --mini --no-replay
 ```
 
 (searched: cli.md attach flags table — not found in any)
@@ -48,26 +50,33 @@ opencode attach http://localhost:4096 --mini --replay
 
 ---
 
-## Undocumented `run` Flags: Replay, Demo, and Mini
+## Undocumented `run` Flags: Interactive, Replay, Demo, Mini, and Permissions
 
 The `opencode run` command supports several flags absent from its documented flag table.
 
 | Flag | Type | Description |
 | ---- | ---- | ----------- |
+| `--interactive` | boolean | Run in direct interactive split-footer mode (alias: `-i`) |
 | `--replay` | boolean | Replay interactive session history on resume and after resize (use `--no-replay` to disable) |
 | `--replay-limit` | number | Cap visible interactive replay to the newest N messages |
 | `--demo` | boolean | Enable direct interactive demo slash commands; pass one as the message to run it immediately |
-| `--mini` | boolean | (internal — no documented description) |
+| `--mini` | boolean | (hidden — no description in source) |
+| `--yolo` | boolean | (hidden — no description; auto-approves all permissions) |
+| `--dangerously-skip-permissions` | boolean | (hidden — no description; bypasses permission system entirely) |
 
 ```bash
+opencode run --interactive "Fix the build"
 opencode run --replay --replay-limit 30 "Fix the build"
 opencode run --demo /analyze "Run analysis"
+opencode run --yolo "Do dangerous things"
 ```
 
-The `--mini` flag has no description string in the source and may be a development flag.
+The `--interactive` flag launches a split-footer interactive mode (like the TUI but inline). It has a short alias `-i`.
+
+The `--yolo` and `--dangerously-skip-permissions` flags are hidden (no `describe` field) and have no description. They are related to the permission system — see the [permissions errata](/docs/errata/permissions) for details on how `--dangerously-skip-permissions` bypasses the permission approval system. (source: packages/opencode/src/cli/cmd/run.ts:236-255)
 
 (searched: cli.md run flags table — not found in any)
-(source: packages/opencode/src/cli/cmd/run.ts:220-241)
+(source: packages/opencode/src/cli/cmd/run.ts:220-257)
 
 ---
 
@@ -310,9 +319,10 @@ These experimental environment variables exist in the source but are absent from
 | -------- | ---- | ----------- |
 | `OPENCODE_EXPERIMENTAL_REFERENCES` | boolean | Enable experimental references feature |
 | `OPENCODE_EXPERIMENTAL_WEBSOCKETS` | boolean | Enable experimental websocket support |
+| `OPENCODE_EXPERIMENTAL_CODE_MODE` | boolean | Enable experimental code-only mode |
 
 (searched: cli.md experimental section — not found in any)
-(source: packages/opencode/src/effect/runtime-flags.ts:42,54)
+(source: packages/opencode/src/effect/runtime-flags.ts:42,48,54)
 
 ---
 
@@ -320,7 +330,7 @@ These experimental environment variables exist in the source but are absent from
 
 ### Doc-Listed Experimental Env Var `OPENCODE_EXPERIMENTAL_SCOUT`
 
-Official docs list `OPENCODE_EXPERIMENTAL_SCOUT` in the experimental env vars table (cli.md:726), but the source code discovery did not find this variable in any runtime flag or configuration file. The variable either was renamed or removed from the source. Users referencing this variable should verify it still has an effect in their version.
+Official docs list `OPENCODE_EXPERIMENTAL_SCOUT` in the experimental env vars table (cli.md:727), but the source code discovery did not find this variable in any runtime flag or configuration file. The variable either was renamed or removed from the source. Users referencing this variable should verify it still has an effect in their version.
 
 (source: packages/opencode/src/effect/runtime-flags.ts — searched all 79 lines, no `SCOUT` reference found)
 

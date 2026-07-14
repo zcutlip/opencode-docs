@@ -9,7 +9,7 @@ documentation.
 
 ---
 
-## Undocumented: Auto-created Directories and Cache Version-Tracking
+## Undocumented: Auto-created Directories
 
 On module initialization, OpenCode automatically creates eight directories spread across XDG base directories plus a temporary directory. These are created with `fs.mkdir(..., { recursive: true })` and do not require user intervention.
 
@@ -17,20 +17,18 @@ On module initialization, OpenCode automatically creates eight directories sprea
 |-----------|---------|
 | `~/.config/opencode/` | User configuration data |
 | `~/.local/share/opencode/` | Application data (logs, repos live under this) |
-| `~/.cache/opencode/` | Cache storage (cleared on version mismatch) |
+| `~/.cache/opencode/` | Cache storage |
 | `~/.local/state/opencode/` | Runtime state (e.g., Flock locking) |
 | `~/.local/share/opencode/log/` | Log output |
 | `~/.cache/opencode/bin/` | Binary directory |
 | `<tmpdir>/opencode/` | Temporary files (uses `os.tmpdir()`) |
 | `~/.local/share/opencode/repos/` | Git clone cache (managed repos for Scout agent) |
 
-The `~/.cache/opencode/` directory has a version-tracking mechanism: a `version` file is written inside it, and if the version changes between releases, the entire cache contents are wiped and rebuilt.
+These directories are always created at startup and are not configurable. While the directories themselves are referenced in the official documentation (troubleshooting.md, providers.md, config.md, cli.md), their **auto-creation at startup** is not documented anywhere.
 
-These directories are always created at startup and are not configurable. While the directories themselves are referenced in the official documentation (troubleshooting.md, providers.md, config.md, cli.md), their **auto-creation at startup** and the **cache version-tracking mechanism** are not documented anywhere.
+(searched: troubleshooting.md, providers.md, config.md, cli.md — directories referenced but auto-creation not documented)
 
-(searched: troubleshooting.md, providers.md, config.md, cli.md — directories referenced but auto-creation and version-tracking not documented)
-
-(source: packages/core/src/global.ts:35-43, source: packages/core/src/global.ts:17-28 for path definitions)
+(source: packages/core/src/global.ts:17-28 for path definitions)
 
 ---
 
@@ -246,4 +244,38 @@ The official docs at config.md line 53 list the subdirectory names but do not me
 
 (searched: config.md, agents.md, commands.md, plugins.md, custom-tools.md, skills.md, themes.md - subdirectory depth not described in any)
 
-(source: packages/opencode/src/config/agent.ts:112, packages/opencode/src/config/command.ts:29, packages/opencode/src/config/plugin.ts:33, packages/opencode/src/tool/registry.ts:165, packages/opencode/src/cli/cmd/tui/context/theme.tsx:496, packages/opencode/src/config/agent.ts:149, packages/opencode/src/skill/index.ts:23)
+(source: packages/opencode/src/config/agent.ts:13, packages/opencode/src/config/agent.ts:36, packages/opencode/src/config/command.ts:15, packages/opencode/src/config/plugin.ts:21, packages/opencode/src/tool/registry.ts:165, packages/opencode/src/skill/index.ts:24)
+
+---
+
+## Corrections: `modes/` Directory — Listed but Not Marked Deprecated
+
+The official docs at config.md:53 list `modes/` (and `mode/`) as a valid `.opencode/` subdirectory alongside `agents/`, `commands/`, `plugins/`, etc. However, the modes directory is **deprecated** in favor of the agents system (source: `packages/opencode/src/config/agent.ts:36`, discovery JSON metadata).
+
+Modes are still loaded for backwards compatibility, but the loading behavior differs from agents in two ways:
+
+1. **Non-recursive scanning** — Modes use `{mode,modes}/*.md` (flat, one level deep), while agents use `{agent,agents}/**/*.md` (recursive, supports nesting).
+2. **Auto-converted to primary agents** — At `config.ts:536-543`, every mode definition loaded from `mode/` or `modes/` is automatically converted into a primary agent entry:
+
+   ```typescript
+   // packages/opencode/src/config/config.ts:536-543
+   for (const [name, mode] of Object.entries(result.mode ?? {})) {
+     result.agent = mergeDeep(result.agent ?? {}, {
+       [name]: {
+         ...mode,
+         mode: "primary" as const,
+       },
+     })
+   }
+   ```
+
+**Practical implications:**
+
+- If you place an agent definition in `modes/`, it becomes a primary agent — you cannot define subagents via the modes directory
+- The modes directory exists purely for migration from the older mode system to the agents system
+- New agent definitions should go in `agents/` or `~/.config/opencode/agents/`, not `modes/`
+- Existing `modes/` files will continue to work but should be migrated to `agents/` for full control over agent type (primary vs subagent)
+
+(searched: agents.md, config.md — `modes/` listed as a valid directory but deprecation not mentioned)
+
+(source: packages/opencode/src/config/agent.ts:34-58, packages/opencode/src/config/config.ts:536-543)

@@ -424,6 +424,35 @@ These handlers are registered in `registerIpcHandlers()` at
 
 ---
 
+## Undocumented: Native File Dialog IPC
+
+The Desktop app exposes three native file dialogs via IPC that the renderer
+can invoke for opening directories, opening files, and saving files:
+
+| Handler | Purpose |
+|---------|---------|
+| `open-directory-picker` | Opens a native directory chooser. Supports `multiple`, `title`, `defaultPath` options. Returns the selected path(s) or `null` if canceled. |
+| `open-file-picker` | Opens a native file chooser. Supports `multiple`, `title`, `defaultPath`, and `extensions` (file filter) options. Returns file metadata (`path`, `name`, `size`) and a read token. |
+| `save-file-picker` | Opens a native save dialog. Supports `title` and `defaultPath` options. Returns the chosen file path or `null` if canceled. |
+| `read-picked-file` | Reads a file previously selected via `open-file-picker`, using a scoped token that ties access to the originating renderer. |
+| `release-picked-files` | Releases the file picker token and its associated file paths. |
+
+The `open-file-picker` handler is notable for its file size enforcement:
+it calls `assertAttachmentBudget(files)` (at `ipc.ts:148`) which enforces
+a cumulative attachment budget, preventing the renderer from selecting
+files that would exceed the size limit for the current session. Files
+selected through the dialog are also tracked via `pickedFiles`, scoped
+to the renderer's web contents ID.
+
+These are not programmatic APIs — they present native OS dialogs to the
+user. There is no way to configure or customize the dialog behavior
+through configuration files.
+
+(sources: packages/desktop/src/main/ipc.ts:115-172)
+(searched: ide.md, windows-wsl.md, troubleshooting.md — not found in any)
+
+---
+
 ## Undocumented: WSL Integration IPC (Windows Desktop)
 
 The Desktop app has dedicated WSL integration on Windows. The WSL subsystem

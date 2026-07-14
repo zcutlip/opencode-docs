@@ -406,3 +406,47 @@ special case (`"ls *"` matching bare `"ls"`) is only mentioned in a tip
 example, not in the wildcards section itself.
 
 (source: packages/opencode/src/util/wildcard.ts:3-19)
+
+---
+
+## Correction: `lsp` Permission Accepts Per-Pattern Object Syntax
+
+Official docs state in `permissions.md:154`:
+
+> `lsp` — running LSP queries (currently non-granular)
+
+The "currently non-granular" note implies `lsp` only supports a flat action string
+(`"allow"`, `"ask"`, `"deny"`), like `question` or `doom_loop`. However, the config
+schema defines `lsp` as a `Rule`-typed key:
+
+```typescript
+// packages/core/src/v1/config/permission.ts:31
+lsp: Schema.optional(Rule),  // Rule = Action | Object (per-pattern)
+```
+
+Unlike `question`, `webfetch`, or `doom_loop` (which are `Schema.optional(Action)`),
+`lsp` accepts the same per-pattern object syntax as `read`, `bash`, and `edit`:
+
+```json title="opencode.json"
+{
+  "permission": {
+    "lsp": {
+      "*": "ask",
+      "typescript": "allow"
+    }
+  }
+}
+```
+
+This is consistent with how `agents.md:445` documents it — `agents.md` lists `lsp`
+alongside `read`, `edit`, `glob`, `grep`, `list`, `bash`, `task`, `external_directory`,
+and `skill` as keys that "accept either a shorthand action or an object of glob/pattern
+→ action for fine-grained control."
+
+The `permissions.md` description should either remove the "(currently non-granular)"
+qualifier, or clarify that the granularity limitation is at the tool level (how LSP
+tool calls generate patterns for matching), not at the config schema level.
+
+(source: packages/core/src/v1/config/permission.ts:31,
+packages/core/src/v1/config/permission.ts:11)
+(searched: permissions.md, cli.md, config.md — found in permissions.md with "currently non-granular" qualifier)

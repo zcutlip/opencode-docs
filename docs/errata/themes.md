@@ -14,7 +14,7 @@ The official docs table lists 11 entries total (including `system`). Excluding `
 |---|---|
 | `aura` | `packages/tui/src/theme/index.ts:2` |
 | `catppuccin-frappe` | `packages/tui/src/theme/index.ts:5` |
-| `catppuccin-macchiato` | `packages/tui/src/theme/index.ts:6` |
+| `catppuccin-macchiato` | `packages/tui/src/theme/index.ts:6` (present in docs) |
 | `carbonfox` | `packages/tui/src/theme/index.ts:4` |
 | `cobalt2` | `packages/tui/src/theme/index.ts:8` |
 | `cursor` | `packages/tui/src/theme/index.ts:9` |
