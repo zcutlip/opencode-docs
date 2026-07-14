@@ -172,6 +172,78 @@ def discover_sitemap_and_base_url(session: requests.Session) -> tuple[str, str]:
     raise Exception("Could not find a valid sitemap")
 
 
+def discover_languages(urls: list[str]) -> set[str]:
+    """
+    Dynamically discover language segments from sitemap URLs.
+
+    A language segment mirrors root English structure: every page under
+    /docs/<lang>/ has a corresponding root English page at /docs/<same-path>.
+    Categories don't mirror — they contain new content not at root.
+
+    Algorithm:
+    1. Build all_paths = set of every path after /docs/
+    2. Build segment_to_tails map (segment = first folder, tail = rest)
+    3. For each segment matching language-code regex:
+       - Test if all its stripped tails exist in all_paths
+       - If yes and >=2 tails, it's a confirmed language
+    """
+    import re
+
+    # Collect all paths after /docs/
+    all_paths = set()
+    segment_to_tails = {}  # dict[str, set[str]]
+
+    for url in urls:
+        parsed = urlparse(url)
+        path = parsed.path
+
+        if not path.startswith("/docs/"):
+            continue
+        if path == "/docs" or path == "/docs/":
+            continue
+
+        after_docs = path[len("/docs/") :]  # e.g., "config" or "uk/config"
+
+        # Remove trailing slash and .html
+        if after_docs.endswith("/"):
+            after_docs = after_docs[:-1]
+        if after_docs.endswith(".html"):
+            after_docs = after_docs[:-5]
+
+        if not after_docs:
+            continue
+
+        all_paths.add(after_docs)
+
+        parts = after_docs.split("/", 1)  # split on first slash only
+        if len(parts) == 2:
+            segment = parts[0]
+            tail = parts[1]
+            if tail:  # non-empty tail
+                segment_to_tails.setdefault(segment, set()).add(tail)
+
+    # Language code regex: 2 lowercase letters, optionally with hyphen + 2-3 more
+    lang_pattern = re.compile(r"^[a-z]{2}(-[a-z]{2,3})?$")
+
+    discovered_languages = set()
+
+    for segment, tails in segment_to_tails.items():
+        # Pre-filter: must look like a language code
+        if not lang_pattern.match(segment):
+            continue
+
+        # Need at least 2 tails to confirm structural mirroring
+        if len(tails) < 2:
+            continue
+
+        # Structural test: every stripped tail must exist in all_paths
+        # (i.e., /docs/<lang>/X exists means /docs/X must also exist)
+        if all(tail in all_paths for tail in tails):
+            discovered_languages.add(segment)
+
+    return discovered_languages
+
+
 def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> list[str]:
     """
     Dynamically discover all OpenCode documentation pages from the sitemap.
@@ -218,25 +290,12 @@ def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> list
         # Filter for ENGLISH OpenCode documentation pages only
         opencode_pages = []
 
-        # Language prefixes to exclude
-        lang_prefixes = [
-            "/docs/zh-cn/",
-            "/docs/zh-tw/",
-            "/docs/ko/",
-            "/docs/de/",
-            "/docs/es/",
-            "/docs/fr/",
-            "/docs/it/",
-            "/docs/da/",
-            "/docs/ja/",
-            "/docs/pl/",
-            "/docs/ru/",
-            "/docs/ar/",
-            "/docs/nb/",
-            "/docs/pt-br/",
-            "/docs/th/",
-            "/docs/tr/",
-        ]
+        # Dynamically discover language segments to exclude
+        discovered_languages = discover_languages(urls)
+        if discovered_languages:
+            logger.info(f"Discovered language segments: {sorted(discovered_languages)}")
+        else:
+            logger.info("No language segments discovered")
 
         for url in urls:
             parsed = urlparse(url)
@@ -250,8 +309,10 @@ def discover_opencode_pages(session: requests.Session, sitemap_url: str) -> list
             if path == "/docs" or path == "/docs/":
                 continue
 
-            # Skip language-prefixed paths
-            if any(path.startswith(lang) for lang in lang_prefixes):
+            # Skip dynamically discovered language-prefixed paths
+            after_docs = path[len("/docs/") :]
+            first_segment = after_docs.split("/")[0] if "/" in after_docs else None
+            if first_segment and first_segment in discovered_languages:
                 continue
 
             # Remove trailing slash
