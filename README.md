@@ -15,7 +15,7 @@ Local mirror of OpenCode documentation from https://opencode.ai/docs, updated ev
 ## Prerequisites
 
 - **git** - For cloning and updating the repository
-- **jq** - For JSON processing in the `/docs` command
+- **jq** - For JSON processing in the \`/oc-docs\` command
 - **curl** - For downloading the installation script
 - **OpenCode** - Obviously :)
 
@@ -27,39 +27,39 @@ curl -fsSL https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/install.sh
 
 This will:
 1. Install to `~/.opencode-docs`
-2. Create the `/docs` slash command
-3. Set up on-demand updates (checked every time `/docs` is run)
+2. Create the \`/oc-docs\` slash command
+3. Set up on-demand updates (checked every time \`/oc-docs\` is run)
 
 ## Usage
 
 ### Read documentation
 ```bash
-/docs config          # Read config documentation
-/docs providers       # Read providers documentation
-/docs mcp-servers     # Read MCP servers documentation
+/oc-docs config        # Read config documentation
+/oc-docs providers     # Read providers documentation
+/oc-docs mcp-servers   # Read MCP servers documentation
 ```
 
 ### Check freshness
 ```bash
-/docs -t              # Show sync status with Codeberg
-/docs -t config       # Check sync status, then read config docs
+/oc-docs -t            # Show sync status with Codeberg
+/oc-docs -t config     # Check sync status, then read config docs
 ```
 
 ### See what's new
 ```bash
-/docs what's new      # Show recent documentation changes
+/oc-docs what's new    # Show recent documentation changes
 ```
 
 ### Uninstall
 ```bash
-/docs uninstall       # Get command to remove opencode-docs
+/oc-docs uninstall     # Get command to remove opencode-docs
 ```
 
 ### Customize command name
 Rename the command file to change the slash command:
 ```bash
-mv ~/.config/opencode/commands/docs.md ~/.config/opencode/commands/oc.md
-# Now use /oc instead of /docs
+mv ~/.config/opencode/commands/oc-docs.md ~/.config/opencode/commands/oc.md
+# Now use /oc instead of /oc-docs
 ```
 
 ## Available Topics
@@ -71,7 +71,7 @@ The mirror covers all OpenCode documentation including:
 - **Advanced**: SDK, Server, Plugins, Ecosystem
 - **Platform**: Network, Enterprise, Troubleshooting, Windows/WSL
 
-Run `/docs` to see the full list of available topics.
+Run \`/oc-docs\` to see the full list of available topics.
 
 ## Gap Documentation
 
@@ -79,7 +79,7 @@ In addition to official docs, the repository includes **gap documentation** — 
 
 ### How It Works
 
-When you run `/docs <topic>`, gap documentation from `docs/errata/` is automatically merged with official content. Official documentation is shown first, followed by a separator header, then the supplementary content:
+When you run \`/oc-docs <topic>\`, gap documentation from \`docs/errata/\` is automatically merged with official content. Official documentation is shown first, followed by a separator header, then the supplementary content:
 
 ```
 ================================================================================
@@ -93,15 +93,15 @@ that are experimental, internal, or subject to change.
 ================================================================================
 ```
 
-Some topics exist only in gap documentation (no official doc exists for them). These appear as "Additional topics" when listing documentation with `/docs`.
+Some topics exist only in gap documentation (no official doc exists for them). These appear as "Additional topics" when listing documentation with \`/oc-docs\`.
 
 Gap documentation is created through automated analysis of the OpenCode source code.
 
 ## How Updates Work
 
-- When you use `/docs`, it checks for updates from Codeberg
+- When you use \`/oc-docs\`, it checks for updates from Codeberg
 - Updates are pulled on-demand when available
-- Run `/docs -t` to manually check sync status
+- Run \`/oc-docs -t\` to manually check sync status
 
 To force an update, re-run the installer:
 ```bash
@@ -136,7 +136,7 @@ To switch back to a normal installation, run the installer without `--developmen
 ## Uninstalling
 
 ```bash
-/docs uninstall
+/oc-docs uninstall
 # or
 ~/.opencode-docs/uninstall.sh
 ```
@@ -145,7 +145,7 @@ See [UNINSTALL.md](UNINSTALL.md) for manual uninstall instructions.
 
 ## Security Notes
 
-- The installer creates a command file at `~/.config/opencode/commands/docs.md`
+- The installer creates a command file at \`~/.config/opencode/commands/oc-docs.md\`
 - All operations are limited to the documentation directory
 - No data is sent externally - everything is local
 

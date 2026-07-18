@@ -9,14 +9,14 @@ From anywhere, run:
 
 Or use the docs command:
 ```bash
-/docs uninstall
+/oc-docs uninstall
 ```
 
 ## What Gets Removed
 
 The uninstaller will remove:
 
-1. **The /docs command** from `~/.config/opencode/commands/docs.md`
+1. **The /oc-docs command** from `~/.config/opencode/commands/oc-docs.md`
 2. **The installation directory**: `~/.opencode-docs`
 
 ## Manual Uninstall
@@ -25,7 +25,7 @@ If you prefer to uninstall manually:
 
 ### 1. Remove the command file:
 ```bash
-rm -f ~/.config/opencode/commands/docs.md
+rm -f ~/.config/opencode/commands/oc-docs.md
 ```
 
 ### 2. Remove the installation directory:
