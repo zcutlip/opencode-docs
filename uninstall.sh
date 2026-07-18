@@ -13,22 +13,27 @@ find_all_installations() {
     local paths=()
 	local path
 
-    # From command file
-    if [[ -f ~/.config/opencode/commands/docs.md ]]; then
-        while IFS= read -r line; do
-            if [[ "$line" =~ Execute:.*opencode-docs ]]; then
-                path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
-                path="${path/#\~/$HOME}"
+    # From command file - check both new and old names
+    local cmd_file
+    for cmd_file in oc-docs.md docs.md; do
+        local cf="$HOME/.config/opencode/commands/${cmd_file}"
+        cf="${cf/#\~/$HOME}"
+        if [[ -f "$cf" ]]; then
+            while IFS= read -r line; do
+                if [[ "$line" =~ Execute:.*opencode-docs ]]; then
+                    path=$(echo "$line" | grep -o '[^ "]*opencode-docs[^ "]*' | head -1)
+                    path="${path/#\~/$HOME}"
 
-                # Get directory part
-                if [[ -d "$path" ]]; then
-                    paths+=("$path")
-                elif [[ -d "$(dirname "$path")" ]] && [[ "$(basename "$(dirname "$path")")" == "opencode-docs" ]]; then
-                    paths+=("$(dirname "$path")")
+                    # Get directory part
+                    if [[ -d "$path" ]]; then
+                        paths+=("$path")
+                    elif [[ -d "$(dirname "$path")" ]] && [[ "$(basename "$(dirname "$path")")" == "opencode-docs" ]]; then
+                        paths+=("$(dirname "$path")")
+                    fi
                 fi
-            fi
-        done < ~/.config/opencode/commands/docs.md
-    fi
+            done < "$cf"
+        fi
+    done
 
     # Deduplicate - handle empty array case
     if [[ ${#paths[@]} -gt 0 ]]; then
@@ -51,7 +56,7 @@ if [[ ${#installations[@]} -gt 0 ]]; then
 fi
 
 echo "This will remove:"
-echo "  • The /docs command from ~/.config/opencode/commands/docs.md"
+echo "  • The /oc-docs command from ~/.config/opencode/commands/oc-docs.md"
 if [[ ${#installations[@]} -gt 0 ]]; then
     echo "  • Installation directories (if safe to remove)"
 fi
@@ -64,11 +69,17 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
     exit 0
 fi
 
-# Remove command file
-if [[ -f ~/.config/opencode/commands/docs.md ]]; then
-    rm -f ~/.config/opencode/commands/docs.md
-    echo "✓ Removed /docs command"
-fi
+# Remove command file(s) - check both new and old names
+for cmd_file in oc-docs.md docs.md; do
+    if [[ -f ~/.config/opencode/commands/${cmd_file} ]]; then
+        if grep -q "opencode-docs-helper.sh" ~/.config/opencode/commands/${cmd_file} 2>/dev/null; then
+            rm -f ~/.config/opencode/commands/${cmd_file}
+            echo "✓ Removed /oc-docs command (${cmd_file})"
+        else
+            echo "⚠️  Preserved ~/.config/opencode/commands/${cmd_file} (not ours)"
+        fi
+    fi
+done
 
 # Remove directories
 if [[ ${#installations[@]} -gt 0 ]]; then

@@ -249,24 +249,29 @@ else
 fi
 
 # Always update command (in case it points to old location)
-echo "Setting up /docs command..."
+echo "Setting up /oc-docs command..."
 mkdir -p ~/.config/opencode/commands
 
-# Remove old command if it exists
+# Handle upgrade from old /docs command
 if [[ -f ~/.config/opencode/commands/docs.md ]]; then
-    echo "  Updating existing command..."
+    if grep -q "opencode-docs-helper.sh" ~/.config/opencode/commands/docs.md 2>/dev/null; then
+        mv ~/.config/opencode/commands/docs.md ~/.config/opencode/commands/docs.md.disabled
+        echo "  Disabled old /docs command → docs.md.disabled (rename back to re-enable)"
+    else
+        echo "  Found existing /docs command (not ours) — leaving in place"
+    fi
 fi
 
 # Create simplified docs command
-cat > ~/.config/opencode/commands/docs.md << 'EOF'
+cat > ~/.config/opencode/commands/oc-docs.md << 'EOF'
 Execute the OpenCode Docs helper script at ~/.opencode-docs/opencode-docs-helper.sh
 
 Usage:
-- /docs - List all available documentation topics
-- /docs <topic> - Read specific documentation with link to official docs
-- /docs -t - Check sync status without reading a doc
-- /docs -t <topic> - Check freshness then read documentation
-- /docs whats new - Show recent documentation changes (or "what's new")
+- /oc-docs - List all available documentation topics
+- /oc-docs <topic> - Read specific documentation with link to official docs
+- /oc-docs -t - Check sync status without reading a doc
+- /oc-docs -t <topic> - Check freshness then read documentation
+- /oc-docs whats new - Show recent documentation changes (or "what's new")
 
 Examples of expected output:
 
@@ -297,7 +302,7 @@ The helper script handles all functionality including on-demand updates.
 Execute: ~/.opencode-docs/opencode-docs-helper.sh $ARGUMENTS
 EOF
 
-echo "✓ Created /docs command"
+echo "✓ Created /oc-docs command"
 
 # Note: Do NOT modify docs_manifest.json - it's tracked by git and would break updates
 
@@ -305,23 +310,23 @@ echo "✓ Created /docs command"
 echo ""
 echo "✅ OpenCode Docs v0.4.0 installed successfully!"
 echo ""
-echo "📚 Command: /docs (user)"
+echo "📚 Command: /oc-docs (user)"
 
 if [[ "$DEV_MODE" == "true" ]]; then
     echo "🔧 Development mode: linked to $(pwd)"
     echo "📂 Location: ~/.opencode-docs (symlink)"
     echo ""
     echo "Usage examples:"
-    echo "  /docs config          # Read config documentation"
-    echo "  /docs -t             # Check when docs were last updated"
-    echo "  /docs what's new    # See recent documentation changes"
+    echo "  /oc-docs config          # Read config documentation"
+    echo "  /oc-docs -t             # Check when docs were last updated"
+    echo "  /oc-docs what's new    # See recent documentation changes"
 else
     echo "📂 Location: ~/.opencode-docs"
     echo ""
     echo "Usage examples:"
-    echo "  /docs config          # Read config documentation"
-    echo "  /docs -t             # Check when docs were last updated"
-    echo "  /docs what's new    # See recent documentation changes"
+    echo "  /oc-docs config          # Read config documentation"
+    echo "  /oc-docs -t             # Check when docs were last updated"
+    echo "  /oc-docs what's new    # See recent documentation changes"
 fi
 
 echo ""

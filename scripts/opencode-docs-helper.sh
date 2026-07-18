@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 # OpenCode Documentation Helper Script v0.4.0
-# This script handles all /docs command functionality
+# This script handles all /oc-docs command functionality
 # Installation path: ~/.opencode-docs/opencode-docs-helper.sh
 
 # Script version
@@ -285,7 +285,7 @@ read_doc() {
                     printf '  • %s\n' "$line"
                 done
                 echo ""
-                echo "Try: /docs <topic> to read a specific document"
+                echo "Try: /oc-docs <topic> to read a specific document"
             else
                 echo "No exact matches found. Here are all available topics:"
                 for file in "$DOCS_PATH"/docs/*.md; do
@@ -338,7 +338,7 @@ list_docs() {
         echo ""
     fi
 
-    echo "Usage: /docs <topic> or /docs -t to check freshness"
+    echo "Usage: /oc-docs <topic> or /oc-docs -t to check freshness"
 }
 
 # Function to show what's new (simplified version)
@@ -407,8 +407,8 @@ uninstall() {
     echo ""
 
     echo "This will remove:"
-    echo "  • The /docs command from ~/.config/opencode/commands/docs.md"
-    echo "  • Auto-updates happen when you run /docs (no background hook)"
+    echo "  • The /oc-docs command from ~/.config/opencode/commands/oc-docs.md"
+    echo "  • Auto-updates happen when you run /oc-docs (no background hook)"
     echo "  • The installation directory ~/.opencode-docs"
     echo ""
 
