@@ -57,6 +57,7 @@ fi
 
 echo "This will remove:"
 echo "  • The /oc-docs command from ~/.config/opencode/commands/oc-docs.md"
+echo "  • The opencode-docs skill from ~/.config/opencode/skills/opencode-docs/"
 if [[ ${#installations[@]} -gt 0 ]]; then
     echo "  • Installation directories (if safe to remove)"
 fi
@@ -80,6 +81,12 @@ for cmd_file in oc-docs.md docs.md; do
         fi
     fi
 done
+
+# Remove skill
+if [[ -d ~/.config/opencode/skills/opencode-docs ]]; then
+    rm -rf ~/.config/opencode/skills/opencode-docs
+    echo "✓ Removed opencode-docs skill"
+fi
 
 # Remove directories
 if [[ ${#installations[@]} -gt 0 ]]; then

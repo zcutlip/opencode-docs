@@ -20,6 +20,27 @@ DEV_MODE=false
 for arg in "$@"; do
     case "$arg" in
         --development) DEV_MODE=true ;;
+        --help|-h)
+            echo "OpenCode Docs Installer v$VERSION"
+            echo ""
+            echo "Installs the OpenCode documentation mirror to ~/.opencode-docs."
+            echo ""
+            echo "What gets installed:"
+            echo "  - Offline documentation mirror in ~/.opencode-docs"
+            echo "  - /oc-docs slash command (~/.config/opencode/commands/oc-docs.md)"
+            echo "  - opencode-docs skill (~/.config/opencode/skills/opencode-docs/)"
+            echo "  - Helper script for on-demand documentation updates"
+            echo ""
+            echo "Flags:"
+            echo "  --development    Symlink current directory as ~/.opencode-docs (for contributors)"
+            echo "  --help, -h       Show this help message"
+            echo ""
+            echo "Usage:"
+            echo "  curl -fsSL https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/install.sh | bash"
+            echo "  ./install.sh --development        # Local development mode"
+            echo "  ./install.sh --help               # Show this help"
+            exit 0
+            ;;
     esac
 done
 
@@ -307,6 +328,16 @@ EOF
 
 echo "✓ Created /oc-docs command"
 
+# Install skill
+echo "Installing opencode-docs skill..."
+if [[ -f "$INSTALL_DIR/skills/opencode-docs/SKILL.md" ]]; then
+    mkdir -p ~/.config/opencode/skills/opencode-docs
+    cp "$INSTALL_DIR/skills/opencode-docs/SKILL.md" ~/.config/opencode/skills/opencode-docs/SKILL.md
+    echo "✓ Installed opencode-docs skill"
+else
+    echo "  ⚠️  Skill template missing, skipping skill install"
+fi
+
 # Note: Do NOT modify docs_manifest.json - it's tracked by git and would break updates
 
 # Success message
@@ -314,6 +345,7 @@ echo ""
 echo "✅ OpenCode Docs v$VERSION installed successfully!"
 echo ""
 echo "📚 Command: /oc-docs (user)"
+echo "🧠 Skill: opencode-docs"
 
 if [[ "$DEV_MODE" == "true" ]]; then
     echo "🔧 Development mode: linked to $(pwd)"
