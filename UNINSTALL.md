@@ -17,15 +17,17 @@ Or use the docs command:
 The uninstaller will remove:
 
 1. **The /oc-docs command** from `~/.config/opencode/commands/oc-docs.md`
-2. **The installation directory**: `~/.opencode-docs`
+2. **The opencode-docs skill** from `~/.config/opencode/skills/opencode-docs/`
+3. **The installation directory**: `~/.opencode-docs`
 
 ## Manual Uninstall
 
 If you prefer to uninstall manually:
 
-### 1. Remove the command file:
+### 1. Remove the command file and skill:
 ```bash
 rm -f ~/.config/opencode/commands/oc-docs.md
+rm -rf ~/.config/opencode/skills/opencode-docs
 ```
 
 ### 2. Remove the installation directory:

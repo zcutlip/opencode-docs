@@ -27,8 +27,9 @@ curl -fsSL https://codeberg.org/zcutlip/opencode-docs/raw/branch/main/install.sh
 
 This will:
 1. Install to `~/.opencode-docs`
-2. Create the \`/oc-docs\` slash command
-3. Set up on-demand updates (checked every time \`/oc-docs\` is run)
+2. Create the `/oc-docs` slash command
+3. Install the `opencode-docs` skill so the LLM can look up docs proactively
+4. Set up on-demand updates (checked every time `/oc-docs` is run)
 
 ## Usage
 
@@ -145,7 +146,8 @@ See [UNINSTALL.md](UNINSTALL.md) for manual uninstall instructions.
 
 ## Security Notes
 
-- The installer creates a command file at \`~/.config/opencode/commands/oc-docs.md\`
+- The installer creates a command file at `~/.config/opencode/commands/oc-docs.md`
+- The installer creates a skill at `~/.config/opencode/skills/opencode-docs/`
 - All operations are limited to the documentation directory
 - No data is sent externally - everything is local
 
