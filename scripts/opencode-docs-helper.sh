@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
-# OpenCode Documentation Helper Script v0.4.0
+# OpenCode Documentation Helper Script
 # This script handles all /oc-docs command functionality
 # Installation path: ~/.opencode-docs/opencode-docs-helper.sh
+# Version is synced from version.txt by scripts/stamp-version.sh
 
 # Script version
 SCRIPT_VERSION="0.4.0"
