@@ -1,9 +1,12 @@
 #!/bin/bash
 set -euo pipefail
-# OpenCode Docs Installer v0.4.0
+# OpenCode Docs Installer
 # This script installs opencode-docs to ~/.opencode-docs
+# Version is synced from version.txt by scripts/stamp-version.sh
 
-echo "OpenCode Docs Installer v0.4.0"
+VERSION="0.4.0"
+
+echo "OpenCode Docs Installer v$VERSION"
 echo "==============================="
 
 # Fixed installation location
@@ -227,7 +230,7 @@ fi
 
 # Now we're in $INSTALL_DIR, set up the new script-based system
 echo ""
-echo "Setting up OpenCode Docs v0.4.0..."
+echo "Setting up OpenCode Docs v$VERSION..."
 
 # Copy helper script from template
 echo "Installing helper script..."
@@ -308,7 +311,7 @@ echo "✓ Created /oc-docs command"
 
 # Success message
 echo ""
-echo "✅ OpenCode Docs v0.4.0 installed successfully!"
+echo "✅ OpenCode Docs v$VERSION installed successfully!"
 echo ""
 echo "📚 Command: /oc-docs (user)"
 
