@@ -287,52 +287,35 @@ if [[ -f ~/.config/opencode/commands/docs.md ]]; then
 fi
 
 # Create simplified docs command
-cat > ~/.config/opencode/commands/oc-docs.md << 'EOF'
-Execute the OpenCode Docs helper script at ~/.opencode-docs/opencode-docs-helper.sh
-
-Usage:
-- /oc-docs - List all available documentation topics
-- /oc-docs <topic> - Read specific documentation with link to official docs
-- /oc-docs -t - Check sync status without reading a doc
-- /oc-docs -t <topic> - Check freshness then read documentation
-- /oc-docs whats new - Show recent documentation changes (or "what's new")
-
-Examples of expected output:
-
-When reading a doc:
-📚 COMMUNITY MIRROR: https://codeberg.org/zcutlip/opencode-docs
-📖 OFFICIAL DOCS: https://opencode.ai/docs
-
-[Doc content here...]
-
-📖 Official page: https://opencode.ai/docs/hooks
-
-When showing what's new:
-📚 Recent documentation updates:
-
-• 5 hours ago:
-  📎 https://codeberg.org/zcutlip/opencode-docs/commit/eacd8e1
-  📄 data-usage: https://opencode.ai/docs/data-usage
-     ➕ Added: Privacy safeguards
-  📄 security: https://opencode.ai/docs/security
-     ✨ Data flow and dependencies section moved here
-
-📎 Full changelog: https://codeberg.org/zcutlip/opencode-docs/commits/branch/main/docs
-📚 COMMUNITY MIRROR - NOT AFFILIATED WITH OPENCODE
-
-Every request checks for the latest documentation from GitHub (takes ~0.4s).
-The helper script handles all functionality including on-demand updates.
-
-Execute: ~/.opencode-docs/opencode-docs-helper.sh $ARGUMENTS
-EOF
-
-echo "✓ Created /oc-docs command"
+if [[ -f "$INSTALL_DIR/commands/oc-docs.md" ]]; then
+    rm -f ~/.config/opencode/commands/oc-docs.md
+    if [[ "$DEV_MODE" == "true" ]]; then
+        ln -sf "$INSTALL_DIR/commands/oc-docs.md" ~/.config/opencode/commands/oc-docs.md
+    else
+        cp "$INSTALL_DIR/commands/oc-docs.md" ~/.config/opencode/commands/oc-docs.md
+    fi
+    echo "✓ Created /oc-docs command"
+else
+    echo "  ⚠️  Command template missing, skipping command install"
+fi
 
 # Install skill
 echo "Installing opencode-docs skill..."
 if [[ -f "$INSTALL_DIR/skills/opencode-docs/SKILL.md" ]]; then
-    mkdir -p ~/.config/opencode/skills/opencode-docs
-    cp "$INSTALL_DIR/skills/opencode-docs/SKILL.md" ~/.config/opencode/skills/opencode-docs/SKILL.md
+    # Clean up existing (handles mode switching)
+    if [[ -L ~/.config/opencode/skills/opencode-docs ]]; then
+        rm ~/.config/opencode/skills/opencode-docs
+    elif [[ -d ~/.config/opencode/skills/opencode-docs ]]; then
+        rm -f ~/.config/opencode/skills/opencode-docs/SKILL.md
+        rmdir ~/.config/opencode/skills/opencode-docs 2>/dev/null || true
+    fi
+    # Install fresh
+    if [[ "$DEV_MODE" == "true" ]]; then
+        ln -sf "$INSTALL_DIR/skills/opencode-docs" ~/.config/opencode/skills/opencode-docs
+    else
+        mkdir -p ~/.config/opencode/skills/opencode-docs
+        cp "$INSTALL_DIR/skills/opencode-docs/SKILL.md" ~/.config/opencode/skills/opencode-docs/SKILL.md
+    fi
     echo "✓ Installed opencode-docs skill"
 else
     echo "  ⚠️  Skill template missing, skipping skill install"
